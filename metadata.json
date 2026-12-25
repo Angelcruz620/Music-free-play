@@ -1,0 +1,6 @@
+{
+  "name": "CyanPulse Reproductor de Música",
+  "description": "Reproductor de música híbrido para computadora y móvil con búsqueda online, escaneo local de MP3s con metadatos ID3, letras en tiempo real y descarga sin anuncios.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
