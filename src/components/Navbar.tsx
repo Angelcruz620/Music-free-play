@@ -35,7 +35,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
           <span className="text-lg font-bold tracking-tight text-white group-hover:text-[#0becd5] transition-colors whitespace-nowrap shrink-0">
-            CyanPulse <span className="text-[#0becd5] font-light text-sm ml-1 hidden sm:inline">Audio</span>
+            MusicPlay<span className="text-[#0becd5]">Free</span>
           </span>
         </button>
 

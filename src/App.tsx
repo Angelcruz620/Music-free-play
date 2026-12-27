@@ -572,7 +572,7 @@ export default function App() {
         <div className="fixed inset-0 z-50 bg-[#05070c]/90 backdrop-blur-xl border-4 border-dashed border-[#0becd5] flex flex-col items-center justify-center pointer-events-none animate-in fade-in">
           <Upload className="w-16 h-16 text-[#0becd5] animate-bounce mb-4" />
           <h2 className="text-2xl font-bold text-white mb-2">Suelta tus canciones o carpetas aquí</h2>
-          <p className="text-sm text-cyan-300">CyanPulse extraerá carátulas, títulos y artistas automáticamente.</p>
+          <p className="text-sm text-cyan-300">MusicPlayFree extraerá carátulas, títulos y artistas automáticamente.</p>
         </div>
       )}
 
@@ -673,7 +673,7 @@ export default function App() {
               </div>
               <h2 className="text-xl sm:text-2xl font-bold text-white">Escanea tu carpeta de música</h2>
               <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
-                Selecciona la carpeta donde guardas tus archivos MP3 o arrástralos directamente a la pantalla. CyanPulse leerá las carátulas incrustadas y los títulos sin subir nada a la nube.
+                Selecciona la carpeta donde guardas tus archivos MP3 o arrástralos directamente a la pantalla. MusicPlayFree leerá las carátulas incrustadas y los títulos sin subir nada a la nube.
               </p>
               <button
                 onClick={handleOpenFolderPicker}

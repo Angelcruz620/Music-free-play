@@ -1,4 +1,4 @@
-# CyanPulse Reproductor de Música
+# MusicPlayFree
 
 Reproductor de música híbrido para computadora y móvil, diseñado con tema oscuro **glassmorphism**, acentos en cian (`#1bc4bc` / `#0becd5`), sin anuncios y sin suscripciones.
 
@@ -15,6 +15,47 @@ Reproductor de música híbrido para computadora y móvil, diseñado con tema os
 - **Metadatos locales:** lectura de etiquetas ID3 y carátulas incrustadas con `music-metadata-browser`.
 - **Descarga directa:** permite guardar las pistas disponibles directamente en el almacenamiento del equipo.
 
+## ¿Funciona solo en el navegador o se puede descargar?
+
+Actualmente **MusicPlayFree es una aplicación web** (no incluye instaladores nativos `.exe`, `.dmg` ni `.apk`). Funciona directamente desde el navegador en **ordenador y móvil**.
+
+### Usar en el ordenador
+- **Desde el navegador:** abre el enlace de la app en Chrome, Edge, Firefox o Safari. En Chrome/Edge también puedes crear un acceso directo como ventana independiente desde el menú **⋮ → Guardar y compartir → Instalar página como app** (o **Crear acceso directo**).
+- **Descargada en tu equipo (en local):** necesitas [Node.js](https://nodejs.org/) instalado. Clona o descarga el repositorio desde GitHub y ejecuta los comandos de la sección siguiente.
+
+### Usar en el móvil (Android / iOS)
+- Abre el enlace público de la app en tu navegador móvil.
+- **Android (Chrome):** pulsa el menú **⋮ → Añadir a pantalla de inicio**.
+- **iPhone / iPad (Safari):** pulsa el botón **Compartir → Añadir a pantalla de inicio**.
+
+*(Nota: el escaneo de carpetas locales MP3 mediante `showDirectoryPicker` tiene mejor soporte en navegadores de escritorio basados en Chromium como Chrome y Edge; en otros navegadores o móvil funciona el selector de archivos.)*
+
+## Cómo acceder a la app desde GitHub
+
+GitHub almacena el código fuente, pero por sí solo no ejecuta aplicaciones React/Vite automáticamente. Tienes dos formas de usarla desde GitHub:
+
+### Opción 1: Descargar y ejecutar en tu computadora
+1. En la página del repositorio en GitHub, pulsa el botón verde **`<> Code`** y elige **Download ZIP** (y descomprímelo), o clónalo con Git:
+   ```bash
+   git clone https://github.com/TU_USUARIO/MusicPlayFree.git
+   cd MusicPlayFree
+   ```
+2. Instala las dependencias e inicia la aplicación:
+   ```bash
+   npm install
+   npm run dev
+   ```
+3. Abre en tu navegador: `http://localhost:3000`
+
+### Opción 2: Publicarla en internet para abrirla desde PC y móvil
+Puedes conectar el repositorio de GitHub a un servicio gratuito de alojamiento web estático (como **Vercel** o **Netlify**) con esta configuración:
+- **Build command:** `npm run build`
+- **Output directory:** `dist`
+
+Al desplegarla obtendrás una URL pública (por ejemplo `https://tu-app.vercel.app`) para abrir **MusicPlayFree** desde cualquier computadora o móvil.
+
+*(Si usas **GitHub Pages**, recuerda configurar la propiedad `base: '/NOMBRE_DEL_REPOSITORIO/'` en `vite.config.ts` antes de compilar.)*
+
 ## Tecnologías
 
 - **React 19** + **TypeScript** + **Vite**
@@ -23,22 +64,6 @@ Reproductor de música híbrido para computadora y móvil, diseñado con tema os
 - **music-metadata-browser** (lectura de metadatos MP3)
 - **YouTube IFrame API** / **YouTube Data API v3** (opcional)
 - **iTunes Search API**, **lrclib.net** y **lyrics.ovh**
-
-## Instalación y uso local
-
-```bash
-# 1. Instalar dependencias
-npm install
-
-# 2. Iniciar el servidor de desarrollo (puerto 3000)
-npm run dev
-
-# 3. Compilar para producción
-npm run build
-
-# 4. Previsualizar compilación
-npm run preview
-```
 
 ## Variables de entorno (opcional)
 

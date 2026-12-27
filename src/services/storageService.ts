@@ -220,7 +220,7 @@ export function exportLibraryToJson(): void {
   const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(payload, null, 2));
   const downloadAnchor = document.createElement('a');
   downloadAnchor.setAttribute('href', dataStr);
-  downloadAnchor.setAttribute('download', `cyanpulse_music_backup_${new Date().toISOString().slice(0, 10)}.json`);
+  downloadAnchor.setAttribute('download', `musicplayfree_backup_${new Date().toISOString().slice(0, 10)}.json`);
   document.body.appendChild(downloadAnchor);
   downloadAnchor.click();
   downloadAnchor.remove();
@@ -249,7 +249,7 @@ export function importLibraryFromJson(file: File): Promise<{ playlists: Playlist
           favorites: loadFavorites(),
         });
       } catch (err) {
-        reject(new Error('El archivo JSON no tiene un formato válido de CyanPulse.'));
+        reject(new Error('El archivo JSON no tiene un formato válido de MusicPlayFree.'));
       }
     };
     reader.onerror = () => reject(new Error('No se pudo leer el archivo.'));
