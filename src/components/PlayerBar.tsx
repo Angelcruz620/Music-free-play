@@ -70,6 +70,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
   const ytPlayerRef = useRef<any>(null);
   const ytPlayerReadyRef = useRef<boolean>(false);
   const loadedTrackKeyRef = useRef<string | null>(null);
+  const triedYtIdsRef = useRef<Set<string>>(new Set());
   const pendingYtLoadRef = useRef<{ videoId: string; shouldPlay: boolean } | null>(null);
 
   // Refs to avoid stale closures inside YouTube callbacks
@@ -229,7 +230,27 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               return;
             }
 
-            // Resuelve el audio real de la canción (nunca pistas genéricas) si el video restringe embebido
+            // 1. Intenta primero cualquier fuente alternativa completa de YouTube (ej. Lyric Video / Audio Oficial)
+            const candidateIds = [
+              ...(track.youtubeId ? [track.youtubeId] : []),
+              ...(Array.isArray(track.altYoutubeIds) ? track.altYoutubeIds : []),
+            ];
+            const nextYtId = candidateIds.find((id) => id && !triedYtIdsRef.current.has(id));
+
+            if (nextYtId && ytPlayerReadyRef.current && ytPlayerRef.current?.loadVideoById) {
+              triedYtIdsRef.current.add(nextYtId);
+              setIsBuffering(true);
+              engineModeRef.current = 'youtube';
+              setEngineMode('youtube');
+              if (isPlayingRef.current) {
+                ytPlayerRef.current.loadVideoById(nextYtId);
+              } else {
+                ytPlayerRef.current.cueVideoById(nextYtId);
+              }
+              return;
+            }
+
+            // 2. Solo si ninguna fuente completa de YouTube está disponible, usar respaldo de audio real (vista previa 30s)
             setIsBuffering(true);
             const fallbackUrl = await resolveRealAudioFallback(track);
 
@@ -242,6 +263,9 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               audioRef.current.src = fallbackUrl;
               audioRef.current.volume = isMutedRef.current ? 0 : volumeRef.current;
               audioRef.current.load();
+              onPlaybackErrorRef.current?.(
+                `YouTube restringió la reproducción completa de "${track.title}". Reproduciendo vista previa de 30s.`
+              );
               if (isPlayingRef.current) {
                 audioRef.current.play().catch(() => {
                   setIsBuffering(false);
@@ -293,6 +317,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
 
     if (isNewTrack) {
       loadedTrackKeyRef.current = trackKey;
+      triedYtIdsRef.current = new Set(prefersYoutube && currentTrack.youtubeId ? [currentTrack.youtubeId] : []);
       const initialDuration = currentTrack.duration || 0;
       setCurrentTime(0);
       setDuration(initialDuration);

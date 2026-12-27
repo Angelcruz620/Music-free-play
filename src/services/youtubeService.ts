@@ -106,6 +106,7 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     mood: 'melodic',
     coverUrl: 'https://i.ytimg.com/vi/pCPYb7KPoUc/hqdefault.jpg',
     youtubeId: 'pCPYb7KPoUc',
+    altYoutubeIds: ['FI7VbumSoJk'],
     addedAt: 1700000000020,
   },
   {
@@ -125,6 +126,7 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     mood: 'warm',
     coverUrl: 'https://i.ytimg.com/vi/sDMxQF18yvA/hqdefault.jpg',
     youtubeId: 'sDMxQF18yvA',
+    altYoutubeIds: ['bBbTuxV0RqA'],
     addedAt: 1700000000850,
   },
   {
@@ -144,6 +146,7 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     mood: 'warm',
     coverUrl: 'https://i.ytimg.com/vi/7-Ikexq03O0/hqdefault.jpg',
     youtubeId: '7-Ikexq03O0',
+    altYoutubeIds: ['RCpg9ZEzFts'],
     addedAt: 1700000001100,
   },
   {
@@ -179,7 +182,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'indie-acoustic',
     mood: 'romantic',
     coverUrl: 'https://i.ytimg.com/vi/Mcj75l2gJcY/hqdefault.jpg',
-    youtubeId: 'Mcj75l2gJcY',
+    youtubeId: 'NiCm2DNGnn0',
+    altYoutubeIds: ['Mcj75l2gJcY'],
     addedAt: 1700000001200,
   },
   {
@@ -197,7 +201,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'indie-acoustic',
     mood: 'warm',
     coverUrl: 'https://i.ytimg.com/vi/IKmPci5VXz0/hqdefault.jpg',
-    youtubeId: 'IKmPci5VXz0',
+    youtubeId: 'Zx8wsNVE9fc',
+    altYoutubeIds: ['IKmPci5VXz0'],
     addedAt: 1700000001250,
   },
 
@@ -219,7 +224,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'regional-corrido',
     mood: 'melodic',
     coverUrl: 'https://i.ytimg.com/vi/_ymicn0_GYc/hqdefault.jpg',
-    youtubeId: '_ymicn0_GYc',
+    youtubeId: '9ZHuaIXW9vk',
+    altYoutubeIds: ['_ymicn0_GYc'],
     addedAt: 1700000000010,
   },
   {
@@ -238,7 +244,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'regional-corrido',
     mood: 'energetic',
     coverUrl: 'https://i.ytimg.com/vi/z7-bDzJbtis/hqdefault.jpg',
-    youtubeId: 'z7-bDzJbtis',
+    youtubeId: 'S8tyDmltlNk',
+    altYoutubeIds: ['z7-bDzJbtis'],
     addedAt: 1700000000092,
   },
   {
@@ -256,7 +263,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'dembow-urbano',
     mood: 'party',
     coverUrl: 'https://i.ytimg.com/vi/HLODpE__LZE/hqdefault.jpg',
-    youtubeId: 'HLODpE__LZE',
+    youtubeId: 'B8B74zLyW0o',
+    altYoutubeIds: ['HLODpE__LZE'],
     addedAt: 1700000000040,
   },
   {
@@ -274,7 +282,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'dembow-urbano',
     mood: 'party',
     coverUrl: 'https://i.ytimg.com/vi/eP7XX6YtUqo/hqdefault.jpg',
-    youtubeId: 'eP7XX6YtUqo',
+    youtubeId: 'j1bT_gNt5OY',
+    altYoutubeIds: ['eP7XX6YtUqo'],
     addedAt: 1700000000070,
   },
   {
@@ -293,7 +302,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'dembow-urbano',
     mood: 'warm',
     coverUrl: 'https://i.ytimg.com/vi/ca48oMV59LU/hqdefault.jpg',
-    youtubeId: 'ca48oMV59LU',
+    youtubeId: 'nLSY81D-m3A',
+    altYoutubeIds: ['ca48oMV59LU'],
     addedAt: 1700000001300,
   },
   {
@@ -311,7 +321,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'pop-groove',
     mood: 'energetic',
     coverUrl: 'https://i.ytimg.com/vi/CFPLIaMpGrY/hqdefault.jpg',
-    youtubeId: 'CFPLIaMpGrY',
+    youtubeId: '597KKUepNM4',
+    altYoutubeIds: ['CFPLIaMpGrY'],
     addedAt: 1700000001350,
   },
   {
@@ -330,7 +341,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'dembow-urbano',
     mood: 'party',
     coverUrl: 'https://i.ytimg.com/vi/Cr8K88UcO0s/hqdefault.jpg',
-    youtubeId: 'Cr8K88UcO0s',
+    youtubeId: 'qBUKfQRbzuk',
+    altYoutubeIds: ['Cr8K88UcO0s'],
     addedAt: 1700000000950,
   },
   {
@@ -348,7 +360,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'dembow-urbano',
     mood: 'chill',
     coverUrl: 'https://i.ytimg.com/vi/TmKh7lAwnBI/hqdefault.jpg',
-    youtubeId: 'TmKh7lAwnBI',
+    youtubeId: '30YlLGeUReY',
+    altYoutubeIds: ['TmKh7lAwnBI'],
     addedAt: 1700000001000,
   },
   {
@@ -366,7 +379,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'dembow-urbano',
     mood: 'party',
     coverUrl: 'https://i.ytimg.com/vi/kJQP7kiw5Fk/hqdefault.jpg',
-    youtubeId: 'kJQP7kiw5Fk',
+    youtubeId: '1Tx_pPB2mU8',
+    altYoutubeIds: ['kJQP7kiw5Fk'],
     addedAt: 1700000001050,
   },
   {
@@ -406,7 +420,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'four-on-the-floor',
     mood: 'party',
     coverUrl: 'https://i.ytimg.com/vi/9bZkp7q19f0/hqdefault.jpg',
-    youtubeId: '9bZkp7q19f0',
+    youtubeId: 'iSF26HsmeRI',
+    altYoutubeIds: ['9bZkp7q19f0'],
     addedAt: 1700000000030,
   },
   {
@@ -425,7 +440,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'pop-groove',
     mood: 'warm',
     coverUrl: 'https://i.ytimg.com/vi/JGwWNGJdvx8/hqdefault.jpg',
-    youtubeId: 'JGwWNGJdvx8',
+    youtubeId: 'liTfD88dbCo',
+    altYoutubeIds: ['JGwWNGJdvx8'],
     addedAt: 1700000000600,
   },
   {
@@ -444,7 +460,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'pop-groove',
     mood: 'energetic',
     coverUrl: 'https://i.ytimg.com/vi/TUVcZfQe-Kw/hqdefault.jpg',
-    youtubeId: 'TUVcZfQe-Kw',
+    youtubeId: 'MMOqfBLWxH8',
+    altYoutubeIds: ['TUVcZfQe-Kw'],
     addedAt: 1700000000800,
   },
   {
@@ -462,7 +479,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'pop-groove',
     mood: 'energetic',
     coverUrl: 'https://i.ytimg.com/vi/5NV6Rdv1a3I/hqdefault.jpg',
-    youtubeId: '5NV6Rdv1a3I',
+    youtubeId: '5glDAaCaazc',
+    altYoutubeIds: ['5NV6Rdv1a3I'],
     addedAt: 1700000001400,
   },
   {
@@ -481,7 +499,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'pop-groove',
     mood: 'romantic',
     coverUrl: 'https://i.ytimg.com/vi/V9PVRfjEBTI/hqdefault.jpg',
-    youtubeId: 'V9PVRfjEBTI',
+    youtubeId: 'G2gf16_2JHs',
+    altYoutubeIds: ['V9PVRfjEBTI'],
     addedAt: 1700000000900,
   },
 
@@ -502,7 +521,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'synth-pulse',
     mood: 'energetic',
     coverUrl: 'https://i.ytimg.com/vi/4NRXx6U8ABQ/hqdefault.jpg',
-    youtubeId: '4NRXx6U8ABQ',
+    youtubeId: 'XwxLwG2_Sxk',
+    altYoutubeIds: ['4NRXx6U8ABQ'],
     addedAt: 1700000000700,
   },
   {
@@ -685,7 +705,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'rock-groove',
     mood: 'intense',
     coverUrl: 'https://i.ytimg.com/vi/bpOSxM0rNPM/hqdefault.jpg',
-    youtubeId: 'bpOSxM0rNPM',
+    youtubeId: 'PUL2mVdt3xo',
+    altYoutubeIds: ['bpOSxM0rNPM'],
     addedAt: 1700000001550,
   },
   {
@@ -703,7 +724,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'rock-groove',
     mood: 'energetic',
     coverUrl: 'https://i.ytimg.com/vi/T_FkEw27XJ0/hqdefault.jpg',
-    youtubeId: 'T_FkEw27XJ0',
+    youtubeId: 'VwTQ6Mt2kt4',
+    altYoutubeIds: ['T_FkEw27XJ0'],
     addedAt: 1700000001600,
   },
   {
@@ -721,7 +743,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'rock-groove',
     mood: 'energetic',
     coverUrl: 'https://i.ytimg.com/vi/dvgZkm1xWPE/hqdefault.jpg',
-    youtubeId: 'dvgZkm1xWPE',
+    youtubeId: 'y4zdDXPYo0I',
+    altYoutubeIds: ['dvgZkm1xWPE'],
     addedAt: 1700000001650,
   },
   {
@@ -796,7 +819,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'hiphop-808',
     mood: 'intense',
     coverUrl: 'https://i.ytimg.com/vi/WB58k5bDFp8/hqdefault.jpg',
-    youtubeId: 'WB58k5bDFp8',
+    youtubeId: 'Ee0oGfirK14',
+    altYoutubeIds: ['WB58k5bDFp8'],
     addedAt: 1700000000090,
   },
 
@@ -852,7 +876,8 @@ export const CURATED_ONLINE_TRACKS: Track[] = [
     rhythm: 'lofi-chill',
     mood: 'melancholic',
     coverUrl: 'https://i.ytimg.com/vi/K3Qzzggn--s/hqdefault.jpg',
-    youtubeId: 'K3Qzzggn--s',
+    youtubeId: 'kVLJH4rjOTM',
+    altYoutubeIds: ['K3Qzzggn--s'],
     addedAt: 1700000001800,
   },
 
@@ -1301,6 +1326,7 @@ async function searchPublicMusicCatalogue(
         genre: item.primaryGenreName || genre || 'Música',
         year: item.releaseDate ? new Date(item.releaseDate).getFullYear() : undefined,
         source: 'stream' as const,
+        isPreview: true,
         coverUrl: (item.artworkUrl100 || '').replace('100x100', '400x400'),
         audioUrl: item.previewUrl,
         isExplicit: item.trackExplicitness === 'explicit',
@@ -1373,11 +1399,15 @@ export async function searchYouTubeMusic(
     }
   }
 
-  // Filter curated real tracks first
+  // Filter curated full-length tracks first
   const curatedMatches = filterCuratedTracks(trimmedQuery, genre, artist);
 
-  // If there is a search query or artist filter, also search live public music API without duplicating songs
-  if (trimmedQuery || (artist && artist.trim().length > 0)) {
+  // Only append 30s iTunes preview results when there is an explicit search query
+  // (or an artist filter with no full-length curated matches), keeping curated full-length songs first.
+  const shouldSearchPublic =
+    Boolean(trimmedQuery) || (Boolean(artist && artist.trim().length > 0) && curatedMatches.length === 0);
+
+  if (shouldSearchPublic) {
     const publicMatches = await searchPublicMusicCatalogue(trimmedQuery, genre, artist);
     if (publicMatches.length > 0) {
       return deduplicateDistinctSongs([...curatedMatches, ...publicMatches]);

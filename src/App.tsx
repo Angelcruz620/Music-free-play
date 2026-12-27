@@ -176,6 +176,12 @@ export default function App() {
       return;
     }
 
+    // Si solo filtran por género sin búsqueda de texto, mantener el catálogo completo curado
+    if (!hasQuery && !hasArtist) {
+      setOnlineTracks(CURATED_ONLINE_TRACKS);
+      return;
+    }
+
     const timer = setTimeout(() => {
       if (hasQuery || hasArtist) {
         handlePerformSearch();
@@ -423,16 +429,22 @@ export default function App() {
 
   const allKnownTracksList = useMemo(() => Array.from(allKnownTracksMap.values()), [allKnownTracksMap]);
 
-  // Canciones similares calculadas en base a ritmo, BPM y género de la canción actual
-  const similarTracks = useMemo(
-    () => getSimilarTracks(currentTrack, allKnownTracksList, 8),
-    [currentTrack, allKnownTracksList]
+  // Solo pistas completas (YouTube / Local) para recomendaciones y Selección rápida
+  const fullLengthTracksList = useMemo(
+    () => deduplicateDistinctSongs([...CURATED_ONLINE_TRACKS, ...localTracks, ...onlineTracks.filter((t) => !t.isPreview)]),
+    [onlineTracks, localTracks]
   );
 
-  // Selección rápida curada con canciones distintas y similares al ritmo/estilo actual
+  // Canciones similares calculadas en base a ritmo, BPM y género de la canción actual (siempre completas)
+  const similarTracks = useMemo(
+    () => getSimilarTracks(currentTrack, fullLengthTracksList, 8),
+    [currentTrack, fullLengthTracksList]
+  );
+
+  // Selección rápida curada con canciones completas distintas y similares al ritmo/estilo actual
   const quickPicksTracks = useMemo(
-    () => getQuickPicksTracks(currentTrack, allKnownTracksList, 24),
-    [currentTrack, allKnownTracksList]
+    () => getQuickPicksTracks(currentTrack, fullLengthTracksList, 24),
+    [currentTrack, fullLengthTracksList]
   );
 
   // Filtered tracks for the active view with guaranteed unique & non-duplicate songs
@@ -801,6 +813,21 @@ export default function App() {
               </div>
             )}
           </div>
+
+          {/* Subtle inline hint only when search results include 30s previews */}
+          {currentView === 'explore' && displayedTracks.some((t) => t.isPreview) && (
+            <div className="mb-4 px-4 py-2.5 rounded-2xl glass-card border border-amber-500/25 bg-amber-950/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <span className="text-amber-200/90">
+                Algunos resultados externos muestran solo una <strong>vista previa de 30s</strong>. Añade tu clave gratuita de YouTube Data API para buscar y reproducir cualquier canción completa.
+              </span>
+              <button
+                onClick={() => setApiKeyModalOpen(true)}
+                className="text-xs font-semibold text-[#0becd5] hover:underline shrink-0 text-left sm:text-right cursor-pointer"
+              >
+                Configurar YouTube API
+              </button>
+            </div>
+          )}
 
           {/* View: Playlists Grid */}
           {currentView === 'playlists' ? (

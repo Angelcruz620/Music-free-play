@@ -105,8 +105,8 @@ export const SongCard: React.FC<SongCardProps> = ({
         <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-1.5 truncate">
           <span className="truncate">{track.genre || 'Música'}</span>
           <span aria-hidden="true" className="text-slate-600">·</span>
-          <span className="shrink-0 text-cyan-400/90 font-medium">
-            {track.source === 'local' ? 'Local MP3' : 'En línea'}
+          <span className={`shrink-0 font-medium ${track.isPreview ? 'text-amber-400/90' : 'text-cyan-400/90'}`}>
+            {track.source === 'local' ? 'Local MP3' : track.isPreview ? 'Vista previa 30s' : 'Completa'}
           </span>
         </div>
       </div>

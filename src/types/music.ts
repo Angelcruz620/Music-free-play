@@ -8,6 +8,8 @@ export interface Track {
   source: 'local' | 'youtube' | 'stream';
   audioUrl?: string; // Blob URL or direct stream link
   youtubeId?: string;
+  altYoutubeIds?: string[]; // Backup embeddable full-length YouTube IDs (e.g. lyric/audio videos)
+  isPreview?: boolean; // True when only a 30s preview clip is available
   genre?: string;
   year?: number;
   fileName?: string;

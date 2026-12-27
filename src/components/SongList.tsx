@@ -159,8 +159,8 @@ export const SongList: React.FC<SongListProps> = ({
                 <span className="text-xs text-slate-300 truncate">
                   {track.album || '—'}
                 </span>
-                <span className="text-[11px] text-slate-500 truncate">
-                  {track.genre || (track.source === 'local' ? 'Local' : 'En línea')}
+                <span className={`text-[11px] truncate ${track.isPreview ? 'text-amber-400/90' : 'text-slate-500'}`}>
+                  {track.isPreview ? 'Vista previa 30s' : track.genre || (track.source === 'local' ? 'Local' : 'En línea')}
                 </span>
               </div>
 
