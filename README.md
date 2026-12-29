@@ -2,6 +2,8 @@
 
 Reproductor de música híbrido para computadora y móvil, diseñado con tema oscuro **glassmorphism**, acentos en cian (`#1bc4bc` / `#0becd5`), sin anuncios y sin suscripciones.
 
+🌐 **Acceso directo a la web:** [https://music-play-free.netlify.app/](https://music-play-free.netlify.app/)
+
 ## Características principales
 
 - **Búsqueda híbrida:** reproduce canciones en línea mediante el reproductor integrado de YouTube (con soporte opcional para **YouTube Data API v3**) y escanea automáticamente carpetas locales de archivos MP3 (`File System Access API`, selector de carpeta o arrastrar y soltar).
@@ -20,11 +22,11 @@ Reproductor de música híbrido para computadora y móvil, diseñado con tema os
 Actualmente **MusicPlayFree es una aplicación web** (no incluye instaladores nativos `.exe`, `.dmg` ni `.apk`). Funciona directamente desde el navegador en **ordenador y móvil**.
 
 ### Usar en el ordenador
-- **Desde el navegador:** abre el enlace de la app en Chrome, Edge, Firefox o Safari. En Chrome/Edge también puedes crear un acceso directo como ventana independiente desde el menú **⋮ → Guardar y compartir → Instalar página como app** (o **Crear acceso directo**).
+- **Desde el navegador:** abre [https://music-play-free.netlify.app/](https://music-play-free.netlify.app/) en Chrome, Edge, Firefox o Safari. En Chrome/Edge también puedes crear un acceso directo como ventana independiente desde el menú **⋮ → Guardar y compartir → Instalar página como app** (o **Crear acceso directo**).
 - **Descargada en tu equipo (en local):** necesitas [Node.js](https://nodejs.org/) instalado. Clona o descarga el repositorio desde GitHub y ejecuta los comandos de la sección siguiente.
 
 ### Usar en el móvil (Android / iOS)
-- Abre el enlace público de la app en tu navegador móvil.
+- Abre [https://music-play-free.netlify.app/](https://music-play-free.netlify.app/) en tu navegador móvil.
 - **Android (Chrome):** pulsa el menú **⋮ → Añadir a pantalla de inicio**.
 - **iPhone / iPad (Safari):** pulsa el botón **Compartir → Añadir a pantalla de inicio**.
 
@@ -48,11 +50,11 @@ GitHub almacena el código fuente, pero por sí solo no ejecuta aplicaciones Rea
 3. Abre en tu navegador: `http://localhost:3000`
 
 ### Opción 2: Publicarla en internet para abrirla desde PC y móvil
-Puedes conectar el repositorio de GitHub a un servicio gratuito de alojamiento web estático (como **Vercel** o **Netlify**) con esta configuración:
+La versión pública ya está disponible en [https://music-play-free.netlify.app/](https://music-play-free.netlify.app/). Si deseas desplegar tu propia copia, puedes conectar el repositorio de GitHub a **Netlify** o **Vercel** con esta configuración:
 - **Build command:** `npm run build`
 - **Output directory:** `dist`
 
-Al desplegarla obtendrás una URL pública (por ejemplo `https://tu-app.vercel.app`) para abrir **MusicPlayFree** desde cualquier computadora o móvil.
+Al desplegarla obtendrás una URL pública para abrir **MusicPlayFree** desde cualquier computadora o móvil.
 
 *(Si usas **GitHub Pages**, recuerda configurar la propiedad `base: '/NOMBRE_DEL_REPOSITORIO/'` en `vite.config.ts` antes de compilar.)*
 
