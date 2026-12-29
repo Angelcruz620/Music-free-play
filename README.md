@@ -32,31 +32,23 @@ Actualmente **MusicPlayFree es una aplicación web** (no incluye instaladores na
 
 *(Nota: el escaneo de carpetas locales MP3 mediante `showDirectoryPicker` tiene mejor soporte en navegadores de escritorio basados en Chromium como Chrome y Edge; en otros navegadores o móvil funciona el selector de archivos.)*
 
-## Cómo acceder a la app desde GitHub
+## Cómo acceder a la app
 
-GitHub almacena el código fuente, pero por sí solo no ejecuta aplicaciones React/Vite automáticamente. Tienes dos formas de usarla desde GitHub:
+La forma más rápida y sencilla de usar **MusicPlayFree** es entrar directamente a la web oficial, sin instalar ni configurar nada:
 
-### Opción 1: Descargar y ejecutar en tu computadora
-1. En la página del repositorio en GitHub, pulsa el botón verde **`<> Code`** y elige **Download ZIP** (y descomprímelo), o clónalo con Git:
-   ```bash
-   git clone https://github.com/TU_USUARIO/MusicPlayFree.git
-   cd MusicPlayFree
-   ```
-2. Instala las dependencias e inicia la aplicación:
-   ```bash
-   npm install
-   npm run dev
-   ```
-3. Abre en tu navegador: `http://localhost:3000`
+- **Web oficial:** [https://music-play-free.netlify.app/](https://music-play-free.netlify.app/)
 
-### Opción 2: Publicarla en internet para abrirla desde PC y móvil
-La versión pública ya está disponible en [https://music-play-free.netlify.app/](https://music-play-free.netlify.app/). Si deseas desplegar tu propia copia, puedes conectar el repositorio de GitHub a **Netlify** o **Vercel** con esta configuración:
-- **Build command:** `npm run build`
-- **Output directory:** `dist`
+Solo haz clic en el enlace o cópialo y pégalo en tu navegador (PC o móvil).
 
-Al desplegarla obtendrás una URL pública para abrir **MusicPlayFree** desde cualquier computadora o móvil.
-
-*(Si usas **GitHub Pages**, recuerda configurar la propiedad `base: '/NOMBRE_DEL_REPOSITORIO/'` en `vite.config.ts` antes de compilar.)*
+### Opcional: ejecutar el código en tu computadora (para desarrolladores)
+Si solo quieres usar la aplicación, no necesitas hacer estos pasos. En caso de querer revisar o ejecutar el proyecto en local desde GitHub, necesitas [Node.js](https://nodejs.org/):
+```bash
+git clone https://github.com/TU_USUARIO/MusicPlayFree.git
+cd MusicPlayFree
+npm install
+npm run dev
+```
+Luego abre `http://localhost:3000` en tu navegador.
 
 ## Tecnologías
 
