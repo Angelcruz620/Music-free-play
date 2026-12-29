@@ -1,7 +1,7 @@
 import React from 'react';
 import { Track } from '../types/music';
 import { SongCard } from './SongCard';
-import { Play, Pause, Heart, Download, Plus, Music, HardDrive, Search } from 'lucide-react';
+import { Play, Pause, Heart, Plus, Music } from 'lucide-react';
 
 interface SongListProps {
   tracks: Track[];
@@ -14,7 +14,6 @@ interface SongListProps {
   onPlay: (track: Track) => void;
   onToggleFavorite: (track: Track) => void;
   onAddToPlaylist: (track: Track) => void;
-  onDownload: (track: Track) => void;
   onPrimaryEmptyAction?: () => void;
   primaryEmptyActionLabel?: string;
 }
@@ -37,7 +36,6 @@ export const SongList: React.FC<SongListProps> = ({
   onPlay,
   onToggleFavorite,
   onAddToPlaylist,
-  onDownload,
   onPrimaryEmptyAction,
   primaryEmptyActionLabel,
 }) => {
@@ -76,7 +74,6 @@ export const SongList: React.FC<SongListProps> = ({
             onPlay={onPlay}
             onToggleFavorite={onToggleFavorite}
             onAddToPlaylist={onAddToPlaylist}
-            onDownload={onDownload}
           />
         ))}
       </div>
@@ -192,14 +189,6 @@ export const SongList: React.FC<SongListProps> = ({
                   className="p-2 rounded-lg text-slate-500 hover:text-white transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
                 >
                   <Plus className="w-4 h-4" />
-                </button>
-
-                <button
-                  onClick={() => onDownload(track)}
-                  title="Descargar MP3"
-                  className="p-2 rounded-lg text-slate-500 hover:text-[#0becd5] transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
-                >
-                  <Download className="w-4 h-4" />
                 </button>
               </div>
             </div>

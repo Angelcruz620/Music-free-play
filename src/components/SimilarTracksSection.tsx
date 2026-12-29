@@ -1,6 +1,6 @@
 import React from 'react';
 import { Track } from '../types/music';
-import { Sparkles, Radio, Play, Pause, Heart, Download, Disc3 } from 'lucide-react';
+import { Radio, Play, Pause, Heart, Disc3 } from 'lucide-react';
 
 interface SimilarTracksSectionProps {
   currentTrack: Track | null;
@@ -11,7 +11,6 @@ interface SimilarTracksSectionProps {
   onPlayTrack: (track: Track, queue?: Track[]) => void;
   onPlayAllSimilar: (tracks: Track[]) => void;
   onToggleFavorite: (track: Track) => void;
-  onDownload: (track: Track) => void;
 }
 
 function formatDuration(seconds: number): string {
@@ -30,7 +29,6 @@ export const SimilarTracksSection: React.FC<SimilarTracksSectionProps> = ({
   onPlayTrack,
   onPlayAllSimilar,
   onToggleFavorite,
-  onDownload,
 }) => {
   if (!currentTrack || similarTracks.length === 0) return null;
 
@@ -139,14 +137,6 @@ export const SimilarTracksSection: React.FC<SimilarTracksSectionProps> = ({
                   }`}
                 >
                   <Heart className={`w-3.5 h-3.5 ${isFav ? 'fill-[#0becd5]' : ''}`} />
-                </button>
-
-                <button
-                  onClick={() => onDownload(track)}
-                  title="Descargar MP3"
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-[#0becd5] transition-colors cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>

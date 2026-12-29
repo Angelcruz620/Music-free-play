@@ -1,6 +1,6 @@
 {
   "name": "MusicPlayFree",
-  "description": "Reproductor de música híbrido para computadora y móvil con búsqueda online, escaneo local de MP3s con metadatos ID3, letras en tiempo real y descarga sin anuncios.",
+  "description": "Reproductor de música web para computadora y móvil con búsqueda online, reproducción local de MP3 con carátulas y letras sincronizadas estilo karaoke sin anuncios.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

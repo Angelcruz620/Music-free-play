@@ -7,19 +7,18 @@ import {
   Pause,
   Heart,
   Plus,
-  Download,
 } from 'lucide-react';
 
 interface QuickPicksSectionProps {
   tracks: Track[];
   currentTrack: Track | null;
+  seedTrackTitle?: string;
   isPlaying: boolean;
   favorites: string[];
   onPlayTrack: (track: Track, queue?: Track[]) => void;
   onPlayAll: (tracks: Track[]) => void;
   onToggleFavorite: (track: Track) => void;
   onAddToPlaylist: (track: Track) => void;
-  onDownload: (track: Track) => void;
 }
 
 const ITEMS_PER_PAGE = 12; // 4 rows x 3 columns on desktop
@@ -27,13 +26,13 @@ const ITEMS_PER_PAGE = 12; // 4 rows x 3 columns on desktop
 export const QuickPicksSection: React.FC<QuickPicksSectionProps> = ({
   tracks,
   currentTrack,
+  seedTrackTitle,
   isPlaying,
   favorites,
   onPlayTrack,
   onPlayAll,
   onToggleFavorite,
   onAddToPlaylist,
-  onDownload,
 }) => {
   const [page, setPage] = useState(0);
 
@@ -66,10 +65,10 @@ export const QuickPicksSection: React.FC<QuickPicksSectionProps> = ({
           <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight truncate">
             Selección rápida
           </h2>
-          {currentTrack && (
+          {(seedTrackTitle || currentTrack) && (
             <p className="text-xs text-slate-400 truncate mt-0.5">
               Canciones distintas con ritmo y estilo similar a{' '}
-              <span className="text-[#0becd5] font-medium">{currentTrack.title}</span>
+              <span className="text-[#0becd5] font-medium">{seedTrackTitle || currentTrack?.title}</span>
             </p>
           )}
         </div>
@@ -202,13 +201,6 @@ export const QuickPicksSection: React.FC<QuickPicksSectionProps> = ({
                   className="p-1.5 rounded-lg text-slate-400 hover:text-white transition-colors cursor-pointer min-w-[32px] min-h-[32px] hidden sm:flex items-center justify-center"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={() => onDownload(track)}
-                  title="Descargar MP3"
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-[#0becd5] transition-colors cursor-pointer min-w-[32px] min-h-[32px] flex items-center justify-center"
-                >
-                  <Download className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>

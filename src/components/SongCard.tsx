@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Pause, Heart, Download, Plus, Music2 } from 'lucide-react';
+import { Play, Pause, Heart, Plus } from 'lucide-react';
 import { Track } from '../types/music';
 
 interface SongCardProps {
@@ -10,7 +10,6 @@ interface SongCardProps {
   onPlay: (track: Track) => void;
   onToggleFavorite: (track: Track) => void;
   onAddToPlaylist: (track: Track) => void;
-  onDownload: (track: Track) => void;
 }
 
 function formatDuration(seconds: number): string {
@@ -28,7 +27,6 @@ export const SongCard: React.FC<SongCardProps> = ({
   onPlay,
   onToggleFavorite,
   onAddToPlaylist,
-  onDownload,
 }) => {
   return (
     <div
@@ -125,23 +123,13 @@ export const SongCard: React.FC<SongCardProps> = ({
           <Heart className={`w-4 h-4 ${isFavorite ? 'fill-[#0becd5]' : ''}`} />
         </button>
 
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => onAddToPlaylist(track)}
-            title="Añadir a lista personalizada"
-            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
-          >
-            <Plus className="w-4 h-4" />
-          </button>
-
-          <button
-            onClick={() => onDownload(track)}
-            title="Descargar canción en MP3 a tu computadora"
-            className="p-2 rounded-lg text-slate-400 hover:text-[#0becd5] hover:bg-cyan-500/10 transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
-          >
-            <Download className="w-4 h-4" />
-          </button>
-        </div>
+        <button
+          onClick={() => onAddToPlaylist(track)}
+          title="Añadir a lista personalizada"
+          className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
+        >
+          <Plus className="w-4 h-4" />
+        </button>
       </div>
     </div>
   );

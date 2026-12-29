@@ -11,9 +11,10 @@ import {
   Repeat,
   Repeat1,
   Heart,
-  Download,
   FileText,
   Loader2,
+  ChevronUp,
+  ChevronDown,
 } from 'lucide-react';
 import { Track } from '../types/music';
 import { resolveRealAudioFallback } from '../services/youtubeService';
@@ -31,7 +32,8 @@ interface PlayerBarProps {
   isFavorite: boolean;
   onToggleFavorite: (track: Track) => void;
   onOpenLyrics: () => void;
-  onDownload: (track: Track) => void;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
   onPlaybackError?: (message: string) => void;
   onPlaybackStateSync?: (playing: boolean) => void;
   onTimeSync?: (currentTime: number, duration: number) => void;
@@ -59,7 +61,8 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
   isFavorite,
   onToggleFavorite,
   onOpenLyrics,
-  onDownload,
+  isExpanded,
+  onToggleExpand,
   onPlaybackError,
   onPlaybackStateSync,
   onTimeSync,
@@ -607,33 +610,40 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
           </span>
         </div>
 
-        {/* Player Controls Grid: 3 Zones */}
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        {/* Player Controls Grid: 3 Balanced Zones (center cluster truly centered on desktop) */}
+        <div className="max-w-7xl mx-auto flex sm:grid sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center justify-between gap-2 sm:gap-4">
           {/* Zone 1: Current Track Info & Quick Actions */}
-          <div className="flex items-center gap-3 min-w-0 max-w-[35%] sm:max-w-[30%]">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             {currentTrack ? (
               <>
-                <div className="relative w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-slate-900 border border-cyan-500/30 shadow-md">
-                  <img
-                    src={currentTrack.coverUrl}
-                    alt={currentTrack.title}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src =
-                        'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100%" height="100%" fill="%230b0f19"/><circle cx="50" cy="50" r="25" fill="%231bc4bc" opacity="0.45"/></svg>';
-                    }}
-                  />
-                </div>
+                <button
+                  type="button"
+                  onClick={onToggleExpand}
+                  title={isExpanded ? 'Minimizar vista de canción' : 'Abrir vista de canción'}
+                  className="flex items-center gap-2.5 sm:gap-3 min-w-0 text-left group cursor-pointer"
+                >
+                  <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl overflow-hidden shrink-0 bg-slate-900 border border-cyan-500/30 shadow-md">
+                    <img
+                      src={currentTrack.coverUrl}
+                      alt={currentTrack.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src =
+                          'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100%" height="100%" fill="%230b0f19"/><circle cx="50" cy="50" r="25" fill="%231bc4bc" opacity="0.45"/></svg>';
+                      }}
+                    />
+                  </div>
 
-                <div className="min-w-0">
-                  <div className="text-xs sm:text-sm font-semibold text-white truncate hover:text-[#0becd5] cursor-pointer">
-                    {currentTrack.title}
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-semibold text-white truncate group-hover:text-[#0becd5] transition-colors">
+                      {currentTrack.title}
+                    </div>
+                    <div className="text-[11px] text-slate-400 truncate">
+                      {currentTrack.artist}
+                    </div>
                   </div>
-                  <div className="text-[11px] text-slate-400 truncate">
-                    {currentTrack.artist}
-                  </div>
-                </div>
+                </button>
 
                 <button
                   onClick={() => onToggleFavorite(currentTrack)}
@@ -652,12 +662,12 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             )}
           </div>
 
-          {/* Zone 2: Playback Control Cluster */}
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+          {/* Zone 2: Centered Playback Control Cluster */}
+          <div className="flex items-center justify-center gap-1 sm:gap-3 shrink-0">
             <button
               onClick={onToggleShuffle}
               title={isShuffle ? 'Desactivar aleatorio' : 'Activar aleatorio'}
-              className={`p-2 rounded-lg transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center ${
+              className={`hidden sm:flex p-2 rounded-lg transition-colors cursor-pointer min-h-[44px] min-w-[44px] items-center justify-center ${
                 isShuffle ? 'text-[#0becd5]' : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -668,7 +678,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               onClick={onPrev}
               title="Canción anterior"
               disabled={!currentTrack}
-              className="p-2 text-slate-300 hover:text-white active:scale-95 transition-all cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center disabled:opacity-40"
+              className="p-1.5 sm:p-2 text-slate-300 hover:text-white active:scale-95 transition-all cursor-pointer min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center disabled:opacity-40"
             >
               <SkipBack className="w-5 h-5 fill-current" />
             </button>
@@ -693,7 +703,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               onClick={onNext}
               title="Siguiente canción"
               disabled={!currentTrack}
-              className="p-2 text-slate-300 hover:text-white active:scale-95 transition-all cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center disabled:opacity-40"
+              className="p-1.5 sm:p-2 text-slate-300 hover:text-white active:scale-95 transition-all cursor-pointer min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center disabled:opacity-40"
             >
               <SkipForward className="w-5 h-5 fill-current" />
             </button>
@@ -701,7 +711,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             <button
               onClick={onToggleRepeat}
               title={`Repetición: ${repeatMode === 'off' ? 'Desactivada' : repeatMode === 'all' ? 'Toda la lista' : 'Canción actual'}`}
-              className={`p-2 rounded-lg transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center ${
+              className={`hidden sm:flex p-2 rounded-lg transition-colors cursor-pointer min-h-[44px] min-w-[44px] items-center justify-center ${
                 repeatMode !== 'off' ? 'text-[#0becd5]' : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -713,33 +723,21 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             </button>
           </div>
 
-          {/* Zone 3: Lyrics, Download & Volume Controls */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Zone 3: Lyrics, Volume & Expand Arrow */}
+          <div className="flex items-center justify-end gap-1.5 sm:gap-3 shrink-0">
             {/* Lyrics Button */}
             <button
               onClick={onOpenLyrics}
               disabled={!currentTrack}
               title="Ver letra de la canción"
-              className="p-2 sm:px-3 sm:py-2 rounded-xl glass-input text-xs font-medium text-slate-300 hover:text-[#0becd5] hover:border-cyan-500/40 transition-colors flex items-center gap-1.5 min-h-[44px] cursor-pointer disabled:opacity-40"
+              className="hidden sm:flex p-2 sm:px-3 sm:py-2 rounded-xl glass-input text-xs font-medium text-slate-300 hover:text-[#0becd5] hover:border-cyan-500/40 transition-colors items-center gap-1.5 min-h-[44px] cursor-pointer disabled:opacity-40"
             >
               <FileText className="w-4 h-4 text-[#1bc4bc]" />
-              <span className="hidden sm:inline">Letra</span>
+              <span className="hidden md:inline">Letra</span>
             </button>
 
-            {/* Direct Download Button */}
-            {currentTrack && (
-              <button
-                onClick={() => onDownload(currentTrack)}
-                title="Descargar esta canción a tu computadora"
-                className="p-2 sm:px-3 sm:py-2 rounded-xl glass-input text-xs font-medium text-slate-300 hover:text-[#0becd5] hover:border-cyan-500/40 transition-colors flex items-center gap-1.5 min-h-[44px] cursor-pointer"
-              >
-                <Download className="w-4 h-4 text-[#0becd5]" />
-                <span className="hidden md:inline">Descargar</span>
-              </button>
-            )}
-
             {/* Volume Control */}
-            <div className="hidden lg:flex items-center gap-2 pl-2">
+            <div className="hidden lg:flex items-center gap-2 pl-1">
               <button
                 onClick={handleToggleMute}
                 title={isMuted ? 'Activar sonido' : 'Silenciar'}
@@ -766,6 +764,25 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
                 className="w-20 cursor-pointer"
               />
             </div>
+
+            {/* Expand / Collapse Arrow Button */}
+            <button
+              onClick={onToggleExpand}
+              disabled={!currentTrack}
+              aria-label={isExpanded ? 'Cerrar vista de canción' : 'Abrir vista de canción'}
+              title={isExpanded ? 'Minimizar canción' : 'Ver cola, letra y similares'}
+              className={`p-2 rounded-xl transition-colors cursor-pointer min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center disabled:opacity-40 ${
+                isExpanded
+                  ? 'bg-cyan-500/20 text-[#0becd5] border border-cyan-400/40'
+                  : 'glass-input text-slate-300 hover:text-[#0becd5] hover:border-cyan-500/40'
+              }`}
+            >
+              {isExpanded ? (
+                <ChevronDown className="w-5 h-5" />
+              ) : (
+                <ChevronUp className="w-5 h-5" />
+              )}
+            </button>
           </div>
         </div>
       </div>

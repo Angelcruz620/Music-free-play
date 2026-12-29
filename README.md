@@ -13,7 +13,7 @@ Reproductor de música híbrido para computadora y móvil, diseñado con tema os
 - **Letras en tiempo real (Karaoke):** sincronización automática con la reproducción mediante `lrclib.net` y `lyrics.ovh`, con resaltado palabra por palabra, ajuste de desfase (`-0.5s` / `+0.5s`), salto por verso y auto-scroll.
 - **Gestión de listas:** lista predeterminada de **Favoritos**, listas personalizadas, almacenamiento local e importación/exportación en formato **JSON**.
 - **Metadatos locales:** lectura de etiquetas ID3 y carátulas incrustadas con `music-metadata-browser`.
-- **Descarga directa:** permite guardar las pistas disponibles directamente en el almacenamiento del equipo.
+- **Reproducción en streaming:** reproducción directa conforme a las políticas de la API de YouTube (sin descarga de pistas de audio).
 
 ## ¿Funciona solo en el navegador o se puede descargar?
 

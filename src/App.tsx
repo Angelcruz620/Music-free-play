@@ -12,7 +12,6 @@ import {
   getQuickPicksTracks,
   getDiverseExploreFeed,
   deduplicateDistinctSongs,
-  downloadTrackAsMp3,
 } from './services/youtubeService';
 import {
   loadPlaylists,
@@ -42,6 +41,7 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { TrendingArtists } from './components/TrendingArtists';
 import { SimilarTracksSection } from './components/SimilarTracksSection';
 import { QuickPicksSection } from './components/QuickPicksSection';
+import { NowPlayingView, NowPlayingTab } from './components/NowPlayingView';
 
 import {
   FolderPlus,
@@ -79,7 +79,11 @@ export default function App() {
 
   // Playback Queue State
   const [queue, setQueue] = useState<Track[]>(CURATED_ONLINE_TRACKS);
+  const [queueSourceLabel, setQueueSourceLabel] = useState<string>('Selección rápida');
   const [currentTrack, setCurrentTrack] = useState<Track | null>(CURATED_ONLINE_TRACKS[0] || null);
+  // Fixed seed tracks so clicking a song never moves or removes it from its current section
+  const [recommendationSeedTrack] = useState<Track | null>(() => CURATED_ONLINE_TRACKS[0] || null);
+  const [similarSeedTrack] = useState<Track | null>(() => CURATED_ONLINE_TRACKS[0] || null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isShuffle, setIsShuffle] = useState<boolean>(false);
   const [repeatMode, setRepeatMode] = useState<'off' | 'all' | 'one'>('all');
@@ -88,6 +92,8 @@ export default function App() {
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [isDraggingOver, setIsDraggingOver] = useState<boolean>(false);
   const [lyricsOpen, setLyricsOpen] = useState<boolean>(false);
+  const [nowPlayingOpen, setNowPlayingOpen] = useState<boolean>(false);
+  const [nowPlayingTab, setNowPlayingTab] = useState<NowPlayingTab>('queue');
   const [playlistModalOpen, setPlaylistModalOpen] = useState<boolean>(false);
   const [trackForPlaylist, setTrackForPlaylist] = useState<Track | null>(null);
   const [apiKeyModalOpen, setApiKeyModalOpen] = useState<boolean>(false);
@@ -100,20 +106,21 @@ export default function App() {
   const [seekRequest, setSeekRequest] = useState<{ time: number; seq: number } | null>(null);
   const playbackTimeRef = useRef<number>(0);
   const playbackDurationRef = useRef<number>(0);
-  const lyricsOpenRef = useRef<boolean>(false);
+  const needsLiveTimeRef = useRef<boolean>(false);
 
   useEffect(() => {
-    lyricsOpenRef.current = lyricsOpen;
-    if (lyricsOpen) {
+    const active = lyricsOpen || (nowPlayingOpen && nowPlayingTab === 'lyrics');
+    needsLiveTimeRef.current = active;
+    if (active) {
       setPlaybackTime(playbackTimeRef.current);
       setPlaybackDuration(playbackDurationRef.current);
     }
-  }, [lyricsOpen]);
+  }, [lyricsOpen, nowPlayingOpen, nowPlayingTab]);
 
   const handleTimeSync = useCallback((time: number, dur: number) => {
     playbackTimeRef.current = time;
     playbackDurationRef.current = dur;
-    if (lyricsOpenRef.current) {
+    if (needsLiveTimeRef.current) {
       setPlaybackTime(time);
       setPlaybackDuration(dur);
     }
@@ -282,7 +289,7 @@ export default function App() {
   };
 
   // Playback Control Handlers
-  const handlePlayTrack = (track: Track, newQueue?: Track[]) => {
+  const handlePlayTrack = (track: Track, newQueue?: Track[], sourceLabel?: string) => {
     if (track.source === 'local' && !track.audioUrl) {
       notify('Archivo local desconectado. Pulsa "Escanear Carpeta" para volver a cargarlo.');
       return;
@@ -293,10 +300,11 @@ export default function App() {
     }
     if (newQueue) {
       setQueue(newQueue);
+      if (sourceLabel) setQueueSourceLabel(sourceLabel);
     } else {
-      // If track is not in queue, add it
+      // If track is not in queue, append without disturbing existing order
       if (!queue.some((t) => t.id === track.id)) {
-        setQueue((prev) => [track, ...prev]);
+        setQueue((prev) => [...prev, track]);
       }
     }
     setCurrentTrack(track);
@@ -435,16 +443,16 @@ export default function App() {
     [onlineTracks, localTracks]
   );
 
-  // Canciones similares calculadas en base a ritmo, BPM y género de la canción actual (siempre completas)
+  // Canciones similares ancladas a una pista semilla para evitar que desaparezcan o salten al seleccionarlas
   const similarTracks = useMemo(
-    () => getSimilarTracks(currentTrack, fullLengthTracksList, 8),
-    [currentTrack, fullLengthTracksList]
+    () => getSimilarTracks(similarSeedTrack, fullLengthTracksList, 8),
+    [similarSeedTrack, fullLengthTracksList]
   );
 
-  // Selección rápida curada con canciones completas distintas y similares al ritmo/estilo actual
+  // Selección rápida curada anclada para que cada canción permanezca siempre en su mismo lugar
   const quickPicksTracks = useMemo(
-    () => getQuickPicksTracks(currentTrack, fullLengthTracksList, 24),
-    [currentTrack, fullLengthTracksList]
+    () => getQuickPicksTracks(recommendationSeedTrack, fullLengthTracksList, 24),
+    [recommendationSeedTrack, fullLengthTracksList]
   );
 
   // Filtered tracks for the active view with guaranteed unique & non-duplicate songs
@@ -453,7 +461,7 @@ export default function App() {
 
     if (currentView === 'explore') {
       // If quick tab is "similar"
-      if (filters.quickTab === 'similar' && currentTrack) {
+      if (filters.quickTab === 'similar' && similarSeedTrack) {
         pool = [...similarTracks];
       } else if (filters.source === 'local') {
         pool = [...localTracks];
@@ -467,8 +475,8 @@ export default function App() {
       // Quick tab: "trending" -> diverse genres among trending songs
       if (filters.quickTab === 'trending') {
         pool = getDiverseExploreFeed(pool.filter((t) => t.isTrending));
-      } else if (filters.quickTab === 'same-artist' && currentTrack) {
-        const artistQuery = (filters.artist || currentTrack.artist).toLowerCase();
+      } else if (filters.quickTab === 'same-artist' && (filters.artist || currentTrack)) {
+        const artistQuery = (filters.artist || currentTrack?.artist || '').toLowerCase();
         pool = pool.filter((t) => t.artist.toLowerCase().includes(artistQuery));
       } else if (
         (!filters.quickTab || filters.quickTab === 'all') &&
@@ -542,7 +550,7 @@ export default function App() {
     }
 
     return uniqueList;
-  }, [currentView, localTracks, onlineTracks, favorites, selectedPlaylist, filters, allKnownTracksMap, similarTracks, quickPicksTracks, currentTrack]);
+  }, [currentView, localTracks, onlineTracks, favorites, selectedPlaylist, filters, allKnownTracksMap, similarTracks, quickPicksTracks, similarSeedTrack]);
 
   return (
     <div
@@ -655,7 +663,7 @@ export default function App() {
 
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => displayedTracks.length > 0 && handlePlayTrack(displayedTracks[0], displayedTracks)}
+                    onClick={() => displayedTracks.length > 0 && handlePlayTrack(displayedTracks[0], displayedTracks, selectedPlaylist.name)}
                     disabled={displayedTracks.length === 0}
                     className="px-4 py-2 text-xs font-semibold text-[#05070c] bg-gradient-to-r from-[#1bc4bc] to-[#0becd5] rounded-xl hover:brightness-110 active:scale-95 transition-all flex items-center gap-2 shadow-lg shadow-cyan-500/30 cursor-pointer disabled:opacity-40"
                   >
@@ -714,18 +722,18 @@ export default function App() {
             <QuickPicksSection
               tracks={quickPicksTracks}
               currentTrack={currentTrack}
+              seedTrackTitle={recommendationSeedTrack?.title}
               isPlaying={isPlaying}
               favorites={favorites}
-              onPlayTrack={(t, q) => handlePlayTrack(t, q || quickPicksTracks)}
+              onPlayTrack={(t, q) => handlePlayTrack(t, q || quickPicksTracks, 'Selección rápida')}
               onPlayAll={(tracks) => {
                 if (tracks.length > 0) {
-                  handlePlayTrack(tracks[0], tracks);
+                  handlePlayTrack(tracks[0], tracks, 'Selección rápida');
                   notify(`Reproduciendo Selección rápida (${tracks.length} canciones).`);
                 }
               }}
               onToggleFavorite={handleToggleFavorite}
               onAddToPlaylist={handleAddToPlaylistPrompt}
-              onDownload={downloadTrackAsMp3}
             />
           )}
 
@@ -747,23 +755,22 @@ export default function App() {
             />
           )}
 
-          {/* Zona de Música Similar o Relacionada a la pista en reproducción */}
-          {currentView === 'explore' && currentTrack && similarTracks.length > 0 && (
+          {/* Zona de Música Similar o Relacionada (anclada para que no desaparezca al elegir una canción) */}
+          {currentView === 'explore' && similarSeedTrack && similarTracks.length > 0 && (
             <SimilarTracksSection
-              currentTrack={currentTrack}
+              currentTrack={similarSeedTrack}
               similarTracks={similarTracks}
               isPlaying={isPlaying}
               activeTrackId={currentTrack?.id}
               favorites={favorites}
-              onPlayTrack={(t, q) => handlePlayTrack(t, q || similarTracks)}
+              onPlayTrack={(t, q) => handlePlayTrack(t, q || similarTracks, `Radio Similar a ${similarSeedTrack.title}`)}
               onPlayAllSimilar={(tracks) => {
                 if (tracks.length > 0) {
-                  handlePlayTrack(tracks[0], tracks);
-                  notify(`Iniciando Radio Similar a "${currentTrack.title}" con ${tracks.length} canciones.`);
+                  handlePlayTrack(tracks[0], tracks, `Radio Similar a ${similarSeedTrack.title}`);
+                  notify(`Iniciando Radio Similar a "${similarSeedTrack.title}" con ${tracks.length} canciones.`);
                 }
               }}
               onToggleFavorite={handleToggleFavorite}
-              onDownload={downloadTrackAsMp3}
             />
           )}
 
@@ -773,7 +780,7 @@ export default function App() {
               <h2 className="text-lg font-bold text-white tracking-tight">
                 {currentView === 'explore' && (
                   filters.quickTab === 'similar'
-                    ? `Canciones Parecidas a "${currentTrack?.title || 'actual'}"`
+                    ? `Canciones Parecidas a "${similarSeedTrack?.title || 'actual'}"`
                     : filters.quickTab === 'trending'
                     ? 'Éxitos Populares & En Tendencia'
                     : filters.quickTab === 'same-artist' && filters.artist
@@ -897,10 +904,23 @@ export default function App() {
                   ? 'Pulsa en el corazón de cualquier canción para guardarla aquí.'
                   : 'Prueba buscando con otros términos o seleccionando otro género musical.'
               }
-              onPlay={(t) => handlePlayTrack(t, displayedTracks)}
+              onPlay={(t) => {
+                const label =
+                  currentView === 'explore'
+                    ? filters.artist
+                      ? `Canciones de ${filters.artist}`
+                      : filters.quickTab === 'trending'
+                      ? 'Éxitos Populares'
+                      : 'Explorar y Tendencias'
+                    : currentView === 'local'
+                    ? 'Música Local'
+                    : currentView === 'favorites'
+                    ? 'Tus Favoritos'
+                    : selectedPlaylist?.name || 'Lista';
+                handlePlayTrack(t, displayedTracks, label);
+              }}
               onToggleFavorite={handleToggleFavorite}
               onAddToPlaylist={handleAddToPlaylistPrompt}
-              onDownload={downloadTrackAsMp3}
               onPrimaryEmptyAction={
                 currentView === 'local' ? handleOpenFolderPicker : () => setFilters({ query: '', genre: 'all', artist: '', source: 'all' })
               }
@@ -911,6 +931,28 @@ export default function App() {
           )}
         </main>
       </div>
+
+      {/* Expandable Now Playing View (A continuación | Letra | Similares — Sin Comentarios) */}
+      <NowPlayingView
+        isOpen={nowPlayingOpen}
+        onClose={() => setNowPlayingOpen(false)}
+        activeTab={nowPlayingTab}
+        onTabChange={setNowPlayingTab}
+        currentTrack={currentTrack}
+        isPlaying={isPlaying}
+        onPlayPause={handlePlayPause}
+        queue={queue}
+        queueSourceLabel={queueSourceLabel}
+        similarTracks={similarTracks}
+        favorites={favorites}
+        onPlayTrack={(t) => handlePlayTrack(t)}
+        onToggleFavorite={handleToggleFavorite}
+        onAddToPlaylist={handleAddToPlaylistPrompt}
+        playbackTime={playbackTime}
+        playbackDuration={playbackDuration}
+        audioElement={audioElement}
+        onSeek={handleSeekFromLyrics}
+      />
 
       {/* Floating Bottom Player Bar */}
       <PlayerBar
@@ -925,8 +967,16 @@ export default function App() {
         onToggleRepeat={handleToggleRepeat}
         isFavorite={currentTrack ? favorites.includes(currentTrack.id) : false}
         onToggleFavorite={handleToggleFavorite}
-        onOpenLyrics={() => setLyricsOpen(true)}
-        onDownload={downloadTrackAsMp3}
+        onOpenLyrics={() => {
+          if (nowPlayingOpen && nowPlayingTab === 'lyrics') {
+            setNowPlayingOpen(false);
+          } else {
+            setNowPlayingTab('lyrics');
+            setNowPlayingOpen(true);
+          }
+        }}
+        isExpanded={nowPlayingOpen}
+        onToggleExpand={() => setNowPlayingOpen((prev) => !prev)}
         onPlaybackError={(msg) => notify(msg)}
         onPlaybackStateSync={(playing) => setIsPlaying(playing)}
         onTimeSync={handleTimeSync}
