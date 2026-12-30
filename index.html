@@ -2,35 +2,41 @@
 <html lang="es" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google-site-verification" content="p-c3uKFCaNObYtznyl8WpYyqPkTJVbQeIHOPK12lDXI" />
     <meta name="theme-color" content="#070d14" />
+    <link rel="canonical" href="https://music-play-free.netlify.app/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <title>MusicPlayFree – Reproductor de Música Gratis y Letras</title>
-    <meta name="description" content="Reproductor de música web para computadora y móvil con búsqueda online, reproducción local de MP3 con carátulas y letras sincronizadas estilo karaoke sin anuncios." />
-    <meta name="keywords" content="MusicPlayFree, reproductor de música gratis, música online sin anuncios, letras sincronizadas karaoke, reproductor MP3 web, listas de reproducción, música similar" />
+    <meta name="description" content="Reproductor de música web para computadora y móvil con búsqueda online, reproducción local de MP3 con carátulas y letras sincronizadas estilo karaoke en una interfaz limpia sin banners." />
+    <meta name="keywords" content="MusicPlayFree, reproductor de música gratis, música online interfaz limpia, letras sincronizadas karaoke, reproductor MP3 web, listas de reproducción, música similar" />
     <meta name="author" content="MusicPlayFree" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="googlebot" content="index, follow" />
     <meta name="application-name" content="MusicPlayFree" />
     <meta property="og:title" content="MusicPlayFree – Reproductor de Música Gratis y Letras" />
-    <meta property="og:description" content="Reproductor de música web para computadora y móvil con búsqueda online, reproducción local de MP3 con carátulas y letras sincronizadas estilo karaoke sin anuncios." />
+    <meta property="og:description" content="Reproductor de música web para computadora y móvil con búsqueda online, reproducción local de MP3 con carátulas y letras sincronizadas estilo karaoke en una interfaz limpia sin banners." />
+    <meta property="og:url" content="https://music-play-free.netlify.app/" />
+    <meta property="og:image" content="https://music-play-free.netlify.app/og-image.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MusicPlayFree" />
     <meta property="og:locale" content="es_ES" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="MusicPlayFree – Reproductor de Música Gratis y Letras" />
-    <meta name="twitter:description" content="Escucha música en línea y tus archivos MP3 locales con letras sincronizadas estilo karaoke y listas personalizadas sin anuncios." />
+    <meta name="twitter:description" content="Escucha música en línea y tus archivos MP3 locales con letras sincronizadas estilo karaoke y listas personalizadas en una interfaz limpia sin banners." />
+    <meta name="twitter:image" content="https://music-play-free.netlify.app/og-image.png" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "MusicPlayFree",
+        "url": "https://music-play-free.netlify.app/",
+        "image": "https://music-play-free.netlify.app/og-image.png",
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Web, Windows, macOS, Android, iOS",
         "inLanguage": "es",
-        "description": "Reproductor de música web para computadora y móvil con búsqueda online, reproducción local de MP3 con carátulas y letras sincronizadas estilo karaoke sin anuncios.",
+        "description": "Reproductor de música web para computadora y móvil con búsqueda online, reproducción local de MP3 con carátulas, listas guardadas en el navegador y letras sincronizadas en una interfaz limpia sin banners.",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -42,7 +48,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   </head>
-  <body class="bg-[#070d14] text-[#e8f0f7] antialiased selection:bg-[#18d2c2]/30 selection:text-[#1df0d8] overflow-x-hidden">
+  <body class="bg-[#070d14] text-[#e8f0f7] antialiased selection:bg-[#18d2c2]/30 selection:text-[#1df0d8] overflow-x-clip">
+    <noscript>
+      <div style="max-width:680px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;color:#e8f0f7;background:#0e1825;border-radius:12px;">
+        <h1>MusicPlayFree</h1>
+        <p>MusicPlayFree es un reproductor de música web y MP3 local con carátulas automáticas, listas de reproducción y favoritos guardados en tu navegador, y letras sincronizadas estilo karaoke en una interfaz limpia sin banners. Activa JavaScript para utilizar el reproductor.</p>
+      </div>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

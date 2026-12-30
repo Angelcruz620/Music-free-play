@@ -129,6 +129,8 @@ export const SongList: React.FC<SongListProps> = ({
                     src={track.coverUrl}
                     alt={track.title}
                     referrerPolicy="no-referrer"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
@@ -177,6 +179,7 @@ export const SongList: React.FC<SongListProps> = ({
                 <button
                   onClick={() => onToggleFavorite(track)}
                   title={isFav ? 'Quitar de favoritos' : 'Añadir a favoritos'}
+                  aria-label={isFav ? `Quitar ${track.title} de favoritos` : `Añadir ${track.title} a favoritos`}
                   className={`p-2 rounded-lg transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center ${
                     isFav
                       ? 'text-[#0becd5]'
@@ -189,6 +192,7 @@ export const SongList: React.FC<SongListProps> = ({
                 <button
                   onClick={() => onAddToPlaylist(track)}
                   title="Añadir a lista personalizada"
+                  aria-label={`Añadir ${track.title} a lista personalizada`}
                   className="p-2 rounded-lg text-slate-500 hover:text-white transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
                 >
                   <Plus className="w-4 h-4" />

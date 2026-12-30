@@ -44,6 +44,8 @@ export const SongCard: React.FC<SongCardProps> = ({
           src={track.coverUrl}
           alt={track.title}
           referrerPolicy="no-referrer"
+          loading="lazy"
+          decoding="async"
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           onError={(e) => {
             // Fallback SVG if cover fails
@@ -60,6 +62,7 @@ export const SongCard: React.FC<SongCardProps> = ({
           <button
             onClick={() => onPlay(track)}
             title={isCurrent && isPlaying ? 'Pausar' : 'Reproducir'}
+            aria-label={isCurrent && isPlaying ? `Pausar ${track.title}` : `Reproducir ${track.title}`}
             className="w-12 h-12 rounded-full bg-gradient-to-br from-[#1bc4bc] to-[#0becd5] text-[#05070c] flex items-center justify-center shadow-xl shadow-cyan-500/40 hover:scale-110 active:scale-95 transition-all cursor-pointer"
           >
             {isCurrent && isPlaying ? (
@@ -87,7 +90,7 @@ export const SongCard: React.FC<SongCardProps> = ({
 
       {/* Track Information */}
       <div className="flex-1 min-w-0">
-        <h4
+        <h3
           title={track.title}
           className={`text-sm font-semibold truncate transition-colors cursor-pointer ${
             isCurrent ? 'text-[#0becd5]' : 'text-slate-100 group-hover:text-white'
@@ -95,7 +98,7 @@ export const SongCard: React.FC<SongCardProps> = ({
           onClick={() => onPlay(track)}
         >
           {track.title}
-        </h4>
+        </h3>
 
         <p title={track.artist} className="text-xs text-slate-400 truncate mt-0.5">
           {track.artist}
@@ -116,6 +119,7 @@ export const SongCard: React.FC<SongCardProps> = ({
         <button
           onClick={() => onToggleFavorite(track)}
           title={isFavorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
+          aria-label={isFavorite ? `Quitar ${track.title} de favoritos` : `Añadir ${track.title} a favoritos`}
           className={`p-2 rounded-lg transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center ${
             isFavorite
               ? 'text-[#0becd5] hover:text-[#0becd5]/80'
@@ -139,6 +143,7 @@ export const SongCard: React.FC<SongCardProps> = ({
           <button
             onClick={() => onAddToPlaylist(track)}
             title="Añadir a lista personalizada"
+            aria-label={`Añadir ${track.title} a lista personalizada`}
             className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
           >
             <Plus className="w-4 h-4" />

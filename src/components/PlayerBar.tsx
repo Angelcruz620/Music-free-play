@@ -16,6 +16,8 @@ import {
   Loader2,
   ChevronUp,
   ChevronDown,
+  Minimize2,
+  Maximize2,
 } from 'lucide-react';
 import { Track } from '../types/music';
 import { resolveRealAudioFallback } from '../services/youtubeService';
@@ -95,7 +97,9 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isSeeking, setIsSeeking] = useState<boolean>(false);
   const [isBuffering, setIsBuffering] = useState<boolean>(false);
+  const [ytRequested, setYtRequested] = useState<boolean>(false);
   const [ytApiLoaded, setYtApiLoaded] = useState<boolean>(false);
+  const [ytCompact, setYtCompact] = useState<boolean>(false);
   const [engineMode, setEngineMode] = useState<'youtube' | 'html5'>('html5');
   const engineModeRef = useRef<'youtube' | 'html5'>('html5');
 
@@ -155,8 +159,10 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
     }
   }, [seekRequest]);
 
-  // Load YouTube Iframe API script once
+  // Load YouTube Iframe API script on demand only after user initiates online playback
   useEffect(() => {
+    if (!ytRequested) return;
+
     if ((window as any).YT && (window as any).YT.Player) {
       setYtApiLoaded(true);
       return;
@@ -174,16 +180,16 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
       tag.async = true;
       document.head.appendChild(tag);
     }
-  }, []);
+  }, [ytRequested]);
 
-  // Initialize YouTube player instance once API is ready
+  // Initialize YouTube player instance once requested and API is ready
   useEffect(() => {
-    if (!ytApiLoaded || ytPlayerRef.current) return;
+    if (!ytRequested || !ytApiLoaded || ytPlayerRef.current) return;
 
     try {
-      ytPlayerRef.current = new (window as any).YT.Player('cyanpulse-yt-embed', {
-        height: '200',
-        width: '200',
+      ytPlayerRef.current = new (window as any).YT.Player('musicplayfree-yt-embed', {
+        height: '100%',
+        width: '100%',
         playerVars: {
           autoplay: 0,
           controls: 0,
@@ -294,7 +300,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
     } catch (err) {
       console.warn('YouTube Iframe Player initialization error:', err);
     }
-  }, [ytApiLoaded]);
+  }, [ytApiLoaded, ytRequested]);
 
   // Unified Track Loading & Play/Pause Synchronization
   useEffect(() => {
@@ -353,7 +359,10 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             videoId: currentTrack.youtubeId,
             shouldPlay: isPlaying,
           };
-          if (isPlaying) setIsBuffering(true);
+          if (isPlaying) {
+            setYtRequested(true);
+            setIsBuffering(true);
+          }
         }
       } else {
         engineModeRef.current = 'html5';
@@ -413,8 +422,17 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
           ytPlayerRef.current.pauseVideo?.();
           setIsBuffering(false);
         }
-      } else if (pendingYtLoadRef.current) {
-        pendingYtLoadRef.current.shouldPlay = isPlaying;
+      } else {
+        if (isPlaying && currentTrack.youtubeId) {
+          pendingYtLoadRef.current = {
+            videoId: currentTrack.youtubeId,
+            shouldPlay: true,
+          };
+          setYtRequested(true);
+          setIsBuffering(true);
+        } else if (pendingYtLoadRef.current) {
+          pendingYtLoadRef.current.shouldPlay = isPlaying;
+        }
       }
     } else if (audio) {
       if (isPlaying) {
@@ -560,7 +578,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
 
   return (
     <>
-      {/* Hidden audio element and offscreen 200x200 YouTube iframe container */}
+      {/* Hidden HTML5 audio element for local MP3 & preview fallback */}
       <audio
         ref={audioRef}
         preload="auto"
@@ -572,12 +590,37 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
         onError={handleAudioError}
         onEnded={handleAudioEnded}
       />
-      <div
-        aria-hidden="true"
-        className="fixed -left-[9999px] -top-[9999px] w-[200px] h-[200px] opacity-[0.01] pointer-events-none overflow-hidden"
-      >
-        <div id="cyanpulse-yt-embed" />
-      </div>
+
+      {/* Compact visible YouTube player container (mounted on demand on first online play) */}
+      {ytRequested && (
+        <div
+          className={`${
+            engineMode === 'youtube' ? 'flex' : 'hidden'
+          } fixed right-3 bottom-[202px] sm:right-4 sm:bottom-[142px] lg:bottom-[86px] z-[38] flex-col overflow-hidden rounded-xl bg-[#070d14] border border-[#1df0d8]/30 shadow-[0_14px_40px_rgba(0,0,0,0.75)] transition-all duration-200 ${
+            ytCompact
+              ? 'w-[128px] sm:w-[144px]'
+              : 'w-[176px] sm:w-[224px]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 px-2 py-1 bg-[#0e1825]/95 border-b border-white/[0.08]">
+            <span className="text-[10px] font-medium text-slate-300 truncate">
+              {currentTrack?.title || 'Reproduciendo'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setYtCompact((c) => !c)}
+              aria-label={ytCompact ? 'Ampliar mini reproductor de video' : 'Reducir mini reproductor de video'}
+              title={ytCompact ? 'Ampliar' : 'Reducir'}
+              className="p-0.5 rounded text-slate-400 hover:text-[#1df0d8] transition-colors cursor-pointer shrink-0"
+            >
+              {ytCompact ? <Maximize2 className="w-3 h-3" /> : <Minimize2 className="w-3 h-3" />}
+            </button>
+          </div>
+          <div className="relative w-full aspect-video bg-black">
+            <div id="musicplayfree-yt-embed" className="w-full h-full" />
+          </div>
+        </div>
+      )}
 
       {/* Full-Bleed Deep Navy Glassmorphic Player Bar */}
       <div className="fixed bottom-[58px] lg:bottom-0 left-0 right-0 z-40 w-full max-w-full bg-[#081018]/96 backdrop-blur-2xl border-t border-white/[0.08] px-3 sm:px-5 py-2 sm:py-2.5 shadow-[0_-12px_40px_rgba(0,0,0,0.65)]">
@@ -675,6 +718,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               />
               <input
                 type="range"
+                aria-label="Progreso de reproducción"
                 min={0}
                 max={duration || 100}
                 step={0.5}
@@ -792,6 +836,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
                   <button
                     onClick={() => onToggleFavorite(currentTrack)}
                     title={isFavorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
+                    aria-label={isFavorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
                     className={`p-1.5 rounded-lg transition-colors cursor-pointer flex items-center justify-center ${
                       isFavorite ? 'text-[#1df0d8]' : 'text-slate-400 hover:text-white'
                     }`}
@@ -803,6 +848,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
                     <button
                       onClick={() => onAddToPlaylist(currentTrack)}
                       title="Añadir a una lista"
+                      aria-label="Añadir canción a una lista"
                       className="p-1.5 rounded-lg text-slate-400 hover:text-[#1df0d8] transition-colors cursor-pointer flex items-center justify-center"
                     >
                       <ListPlus className="w-4 h-4" />
@@ -823,6 +869,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               <button
                 onClick={onToggleShuffle}
                 title={isShuffle ? 'Desactivar aleatorio' : 'Activar aleatorio'}
+                aria-label={isShuffle ? 'Desactivar reproducción aleatoria' : 'Activar reproducción aleatoria'}
                 className={`p-1.5 rounded-lg transition-colors cursor-pointer flex items-center justify-center ${
                   isShuffle ? 'text-[#1df0d8]' : 'text-slate-400 hover:text-white'
                 }`}
@@ -833,6 +880,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               <button
                 onClick={onPrev}
                 title="Canción anterior"
+                aria-label="Canción anterior"
                 disabled={!currentTrack}
                 className="p-1.5 text-slate-300 hover:text-white active:scale-95 transition-all cursor-pointer flex items-center justify-center disabled:opacity-40"
               >
@@ -843,6 +891,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
                 onClick={onPlayPause}
                 disabled={!currentTrack}
                 title={isPlaying ? 'Pausar' : 'Reproducir'}
+                aria-label={isPlaying ? 'Pausar reproducción' : 'Reproducir canción'}
                 className="w-10 h-10 rounded-full bg-gradient-to-br from-[#18d2c2] to-[#1df0d8] text-[#070d14] flex items-center justify-center shadow-[0_0_20px_-4px_rgba(29,240,216,0.7)] hover:scale-105 active:scale-95 transition-all cursor-pointer disabled:opacity-40"
               >
                 {isBuffering ? (
@@ -857,6 +906,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               <button
                 onClick={onNext}
                 title="Siguiente canción"
+                aria-label="Siguiente canción"
                 disabled={!currentTrack}
                 className="p-1.5 text-slate-300 hover:text-white active:scale-95 transition-all cursor-pointer flex items-center justify-center disabled:opacity-40"
               >
@@ -866,6 +916,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               <button
                 onClick={onToggleRepeat}
                 title={`Repetición: ${repeatMode === 'off' ? 'Desactivada' : repeatMode === 'all' ? 'Toda la lista' : 'Canción actual'}`}
+                aria-label={`Modo de repetición: ${repeatMode === 'off' ? 'Desactivada' : repeatMode === 'all' ? 'Toda la lista' : 'Canción actual'}`}
                 className={`p-1.5 rounded-lg transition-colors cursor-pointer flex items-center justify-center ${
                   repeatMode !== 'off' ? 'text-[#1df0d8]' : 'text-slate-400 hover:text-white'
                 }`}
@@ -890,6 +941,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
                 />
                 <input
                   type="range"
+                  aria-label="Progreso de reproducción"
                   min={0}
                   max={duration || 100}
                   step={0.5}
@@ -943,6 +995,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               <button
                 onClick={handleToggleMute}
                 title={isMuted ? 'Activar sonido' : 'Silenciar'}
+                aria-label={isMuted ? 'Activar sonido' : 'Silenciar audio'}
                 className="text-slate-400 hover:text-white transition-colors cursor-pointer"
               >
                 {isMuted || volume === 0 ? (
@@ -955,6 +1008,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
               </button>
               <input
                 type="range"
+                aria-label="Volumen"
                 min={0}
                 max={1}
                 step={0.02}

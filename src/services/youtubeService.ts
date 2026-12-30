@@ -1020,17 +1020,17 @@ export function deduplicateDistinctSongs(tracks: Track[]): Track[] {
 }
 
 const COMPATIBLE_RHYTHMS: Record<string, string[]> = {
-  'indie-acoustic': ['lofi-chill', 'classical-piano', 'pop-groove', 'rock-groove'],
+  'indie-acoustic': ['lofi-chill', 'pop-groove'],
   'dembow-urbano': ['regional-corrido', 'pop-groove', 'hiphop-808'],
-  'regional-corrido': ['dembow-urbano', 'indie-acoustic', 'hiphop-808'],
+  'regional-corrido': ['dembow-urbano', 'hiphop-808'],
   'pop-groove': ['four-on-the-floor', 'synth-pulse', 'dembow-urbano', 'indie-acoustic'],
   'four-on-the-floor': ['synth-pulse', 'pop-groove'],
   'synth-pulse': ['four-on-the-floor', 'pop-groove', 'rock-groove'],
-  'rock-groove': ['indie-acoustic', 'synth-pulse', 'hiphop-808'],
-  'hiphop-808': ['dembow-urbano', 'lofi-chill', 'rock-groove'],
-  'lofi-chill': ['indie-acoustic', 'jazz-swing', 'classical-piano', 'hiphop-808'],
+  'rock-groove': ['indie-acoustic', 'synth-pulse'],
+  'hiphop-808': ['dembow-urbano', 'lofi-chill'],
+  'lofi-chill': ['indie-acoustic', 'jazz-swing', 'classical-piano'],
   'jazz-swing': ['lofi-chill', 'classical-piano'],
-  'classical-piano': ['lofi-chill', 'indie-acoustic', 'jazz-swing'],
+  'classical-piano': ['lofi-chill', 'jazz-swing'],
 };
 
 function inferMusicalProfile(track: Track): { rhythm: string; bpm: number; mood: string; genres: string[] } {
@@ -1089,19 +1089,20 @@ function inferMusicalProfile(track: Track): { rhythm: string; bpm: number; mood:
 }
 
 /**
- * Calcula canciones distintas y realmente parecidas en ritmo, BPM, género y estilo
+ * Calcula canciones distintas y realmente parecidas en género, ritmo, BPM y estilo
  */
 export function getSimilarTracks(
   targetTrack: Track | null,
   allPool: Track[],
-  limit = 8
+  limit = 6,
+  excludeIds?: Set<string>
 ): Track[] {
   if (!targetTrack) return [];
 
   const targetProfile = inferMusicalProfile(targetTrack);
   const targetArtist = targetTrack.artist.toLowerCase();
   const distinctCandidates = deduplicateDistinctSongs(allPool).filter(
-    (candidate) => !isSameSong(candidate, targetTrack)
+    (candidate) => !isSameSong(candidate, targetTrack) && !(excludeIds && excludeIds.has(candidate.id))
   );
 
   const scored = distinctCandidates
@@ -1110,32 +1111,39 @@ export function getSimilarTracks(
       const cArtist = candidate.artist.toLowerCase();
       let score = 0;
 
-      // 1. Ritmo / groove principal
-      if (cProfile.rhythm === targetProfile.rhythm) {
-        score += 16;
-      } else if ((COMPATIBLE_RHYTHMS[targetProfile.rhythm] || []).includes(cProfile.rhythm)) {
-        score += 7;
-      }
-
-      // 2. Cercanía de tempo (BPM)
-      const bpmDiff = Math.abs(cProfile.bpm - targetProfile.bpm);
-      if (bpmDiff <= 10) {
-        score += 10;
-      } else if (bpmDiff <= 22) {
-        score += 6;
-      } else if (bpmDiff <= 35) {
-        score += 2;
-      }
-
-      // 3. Coincidencia real de género / subgénero
+      // 1. Coincidencia real de género / subgénero (peso prioritario para evitar mezclas incoherentes)
       const sharedGenres = targetProfile.genres.filter((g) =>
         cProfile.genres.some((cg) => cg === g || cg.includes(g) || g.includes(cg))
       );
-      score += Math.min(14, sharedGenres.length * 7);
+      score += Math.min(24, sharedGenres.length * 12);
+
+      // 2. Ritmo / groove principal
+      const isSameRhythm = cProfile.rhythm === targetProfile.rhythm;
+      const isCompatibleRhythm = (COMPATIBLE_RHYTHMS[targetProfile.rhythm] || []).includes(cProfile.rhythm);
+      if (isSameRhythm) {
+        score += 20;
+      } else if (isCompatibleRhythm) {
+        score += 6;
+      }
+
+      // Penaliza géneros totalmente ajenos y ritmos incompatibles
+      if (sharedGenres.length === 0 && !isSameRhythm && !isCompatibleRhythm) {
+        score -= 14;
+      }
+
+      // 3. Cercanía de tempo (BPM) solo con afinidad de género o ritmo
+      if (sharedGenres.length > 0 || isSameRhythm || isCompatibleRhythm) {
+        const bpmDiff = Math.abs(cProfile.bpm - targetProfile.bpm);
+        if (bpmDiff <= 10) {
+          score += 8;
+        } else if (bpmDiff <= 22) {
+          score += 4;
+        }
+      }
 
       // 4. Ambiente / vibra similar
       if (cProfile.mood === targetProfile.mood) {
-        score += 5;
+        score += 4;
       }
 
       // 5. Ligera afinidad por artista (sin saturar con el mismo artista)
@@ -1165,38 +1173,42 @@ export function getSimilarTracks(
 }
 
 /**
- * Construye la lista de "Selección rápida" con canciones distintas y similares
- * al ritmo y género de la canción actual, sin repetir versiones de la misma canción.
+ * Construye la lista de "Selección rápida" encabezada por la pista semilla y seguida
+ * de una mezcla variada de distintos géneros, sin repetir canciones de excludeIds en la página 1.
  */
 export function getQuickPicksTracks(
   currentTrack: Track | null,
   allPool: Track[],
-  limit = 24
+  limit = 24,
+  excludeIds?: Set<string>
 ): Track[] {
   const uniquePool = deduplicateDistinctSongs(allPool);
+  const availablePool = excludeIds
+    ? uniquePool.filter((t) => !excludeIds.has(t.id) || (currentTrack && t.id === currentTrack.id))
+    : uniquePool;
+
   if (!currentTrack) {
-    return getDiverseExploreFeed(uniquePool).slice(0, limit);
+    return getDiverseExploreFeed(availablePool).slice(0, limit);
   }
 
-  const similarRanked = getSimilarTracks(currentTrack, uniquePool, limit - 1);
   const includedKeys = new Set<string>([normalizeSongKey(currentTrack.title)]);
   const result: Track[] = [currentTrack];
 
-  for (const t of similarRanked) {
+  // Prioriza canciones curadas y populares de distintos géneros para evitar repetir el bloque "Música Similar"
+  const variedCandidates = getDiverseExploreFeed(
+    availablePool.filter((t) => !isSameSong(t, currentTrack))
+  );
+
+  for (const t of variedCandidates) {
     const key = normalizeSongKey(t.title);
     if (!includedKeys.has(key)) {
       includedKeys.add(key);
       result.push(t);
     }
+    if (result.length >= limit) break;
   }
 
-  // Completa las páginas siguientes con variedad de géneros distintos
-  const remaining = getDiverseExploreFeed(uniquePool).filter((t) => {
-    const key = normalizeSongKey(t.title);
-    return !includedKeys.has(key);
-  });
-
-  return [...result, ...remaining].slice(0, limit);
+  return result.slice(0, limit);
 }
 
 /**

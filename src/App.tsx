@@ -581,17 +581,17 @@ export default function App() {
     [onlineTracks, localTracks]
   );
 
-  // Canciones similares ancladas a una pista semilla para evitar que desaparezcan o salten al seleccionarlas
+  // Canciones similares ancladas a una pista semilla con afinidad real de género/ritmo
   const similarTracks = useMemo(
-    () => getSimilarTracks(similarSeedTrack, fullLengthTracksList, 8),
+    () => getSimilarTracks(similarSeedTrack, fullLengthTracksList, 6),
     [similarSeedTrack, fullLengthTracksList]
   );
 
-  // Selección rápida curada anclada para que cada canción permanezca siempre en su mismo lugar
-  const quickPicksTracks = useMemo(
-    () => getQuickPicksTracks(recommendationSeedTrack, fullLengthTracksList, 24),
-    [recommendationSeedTrack, fullLengthTracksList]
-  );
+  // Selección rápida curada anclada (excluye las pistas de Música Similar para no repetirlas)
+  const quickPicksTracks = useMemo(() => {
+    const similarIds = new Set(similarTracks.map((t) => t.id));
+    return getQuickPicksTracks(recommendationSeedTrack, fullLengthTracksList, 24, similarIds);
+  }, [recommendationSeedTrack, fullLengthTracksList, similarTracks]);
 
   // Filtered tracks for the active view with guaranteed unique & non-duplicate songs
   const displayedTracks = useMemo(() => {
@@ -620,11 +620,16 @@ export default function App() {
         (!filters.quickTab || filters.quickTab === 'all') &&
         !filters.query &&
         !filters.artist &&
-        filters.genre === 'all'
+        filters.genre === 'all' &&
+        filters.source === 'all'
       ) {
-        // Explorar & Tendencias: mezcla multi-género evitando repetir el top-12 de Selección rápida
-        const topQuickPickIds = new Set(quickPicksTracks.slice(0, 12).map((t) => t.id));
-        pool = getDiverseExploreFeed(pool, topQuickPickIds);
+        // Explorar & Tendencias: mezcla multi-género sin repetir canciones de Selección rápida (pág. 1) ni de Música Similar
+        const excludedIds = new Set([
+          ...quickPicksTracks.slice(0, 12).map((t) => t.id),
+          ...similarTracks.map((t) => t.id),
+        ]);
+        const freshPool = pool.filter((t) => !excludedIds.has(t.id));
+        pool = getDiverseExploreFeed(freshPool.length > 0 ? freshPool : pool);
       }
     } else if (currentView === 'local') {
       pool = [...localTracks];
@@ -702,6 +707,8 @@ export default function App() {
         type="file"
         ref={fileInputRef}
         onChange={handleFileInputChange}
+        aria-hidden="true"
+        tabIndex={-1}
         // @ts-expect-error webkitdirectory
         webkitdirectory=""
         directory=""
@@ -713,6 +720,8 @@ export default function App() {
         type="file"
         ref={audioFilesInputRef}
         onChange={handleFileInputChange}
+        aria-hidden="true"
+        tabIndex={-1}
         multiple
         accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac"
         className="hidden"
@@ -721,6 +730,8 @@ export default function App() {
         type="file"
         ref={jsonImportInputRef}
         onChange={handleImportJsonFile}
+        aria-hidden="true"
+        tabIndex={-1}
         accept=".json"
         className="hidden"
       />
@@ -804,15 +815,15 @@ export default function App() {
         />
 
         {/* Central Content Area */}
-        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-[210px] sm:pb-[168px] lg:pb-28 min-w-0">
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-52 sm:pb-44 lg:pb-28 min-w-0">
           {/* Explorar Online Page Title */}
           {currentView === 'explore' && (
             <div className="mb-4">
-              <h1 className="text-2xl sm:text-[28px] font-extrabold text-white tracking-tight leading-tight">
-                Explorar Online
+              <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-tight">
+                MusicPlayFree/ reproductor de música
               </h1>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1">
-                Descubre nueva música, tendencias y recomendaciones basadas en tus gustos
+              <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-3xl leading-relaxed">
+                Escucha canciones en línea y sube tu música que tengas guardada en tu computadora.
               </p>
             </div>
           )}
@@ -1006,6 +1017,7 @@ export default function App() {
                   <button
                     onClick={() => setViewType('grid')}
                     title="Vista en cuadrícula"
+                    aria-label="Cambiar a vista en cuadrícula"
                     className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                       viewType === 'grid' ? 'bg-[#1bc4bc] text-slate-950' : 'text-slate-400 hover:text-white'
                     }`}
@@ -1015,6 +1027,7 @@ export default function App() {
                   <button
                     onClick={() => setViewType('table')}
                     title="Vista en lista"
+                    aria-label="Cambiar a vista en lista"
                     className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                       viewType === 'table' ? 'bg-[#1bc4bc] text-slate-950' : 'text-slate-400 hover:text-white'
                     }`}
@@ -1078,7 +1091,9 @@ export default function App() {
                           e.stopPropagation();
                           handleDeletePlaylist(playlist.id, playlist.name);
                         }}
-                        className="text-slate-500 hover:text-red-400 p-1"
+                        aria-label={`Eliminar la lista ${playlist.name}`}
+                        title="Eliminar lista"
+                        className="text-slate-500 hover:text-red-400 p-1 cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1135,6 +1150,48 @@ export default function App() {
               }
             />
           )}
+
+          {/* Compact Indexable Info & FAQ Section */}
+          <section
+            aria-labelledby="sobre-musicplayfree"
+            className="mt-10 pt-6 border-t border-white/[0.06] text-slate-400"
+          >
+            <h2
+              id="sobre-musicplayfree"
+              className="text-sm font-bold text-slate-200 tracking-tight mb-2"
+            >
+              Sobre MusicPlayFree
+            </h2>
+            <p className="text-xs leading-relaxed max-w-3xl mb-4">
+              MusicPlayFree es un reproductor web pensado para escuchar música en línea y archivos MP3 locales desde computadora o móvil, con una interfaz limpia sin banners, lectura automática de carátulas y letras sincronizadas.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <h3 className="text-xs font-semibold text-slate-200 mb-1">
+                  ¿Se suben mis archivos MP3 a algún servidor?
+                </h3>
+                <p className="text-xs leading-relaxed text-slate-400">
+                  No. Tus archivos de audio locales (.mp3, .m4a, .wav, .ogg o .flac) se leen directamente en tu navegador y nunca abandonan tu dispositivo.
+                </p>
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold text-slate-200 mb-1">
+                  ¿Dónde se guardan mis listas y favoritos?
+                </h3>
+                <p className="text-xs leading-relaxed text-slate-400">
+                  Cada persona tiene su propia biblioteca almacenada en el navegador mediante almacenamiento local, con opción para exportar o importar copias en JSON.
+                </p>
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold text-slate-200 mb-1">
+                  ¿Cómo funcionan las letras sincronizadas?
+                </h3>
+                <p className="text-xs leading-relaxed text-slate-400">
+                  Al abrir el panel de Letra o la vista expandida, MusicPlayFree busca la letra sincronizada para seguir cada verso en tiempo real durante la reproducción.
+                </p>
+              </div>
+            </div>
+          </section>
         </main>
       </div>
 

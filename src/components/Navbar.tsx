@@ -97,6 +97,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   onClick={() => onChangeFilters({ ...filters, query: '' })}
                   title="Limpiar búsqueda"
+                  aria-label="Limpiar búsqueda"
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -150,6 +151,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={onOpenFolderPicker}
               disabled={isScanning}
+              aria-label={isScanning ? 'Escaneando carpeta de música' : 'Escanear carpeta de música'}
               className="h-10 px-3 sm:px-3.5 rounded-xl bg-[#0e1825] border border-[#18d2c2]/30 hover:border-[#1df0d8] hover:bg-[#132030] text-xs font-semibold text-slate-100 hover:text-[#1df0d8] transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50"
             >
               <FolderPlus className={`w-4 h-4 text-[#1df0d8] ${isScanning ? 'animate-spin' : ''}`} />
@@ -160,6 +162,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             <div ref={toolsRef} className="relative">
               <button
                 onClick={() => setToolsOpen((o) => !o)}
+                aria-label="Ajustes y herramientas"
+                aria-expanded={toolsOpen}
                 className={`h-10 px-3 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
                   toolsOpen
                     ? 'bg-[#132030] border-[#1df0d8]/50 text-[#1df0d8]'
@@ -237,6 +241,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             {filters.query && (
               <button
                 onClick={() => onChangeFilters({ ...filters, query: '' })}
+                aria-label="Limpiar búsqueda"
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />

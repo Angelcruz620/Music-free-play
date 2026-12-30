@@ -26,9 +26,9 @@ export const TrendingArtists: React.FC<TrendingArtistsProps> = ({
     <section id="cantantes-del-momento" className="w-full mb-8 scroll-mt-24">
       <div className="flex items-center justify-between gap-3 mb-3.5">
         <div className="flex items-center gap-2.5 min-w-0">
-          <h3 className="text-lg font-bold text-white tracking-tight truncate">
+          <h2 className="text-lg font-bold text-white tracking-tight truncate">
             Cantantes del Momento
-          </h3>
+          </h2>
           <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#1df0d8] bg-[#1df0d8]/10 border border-[#1df0d8]/30 px-2.5 py-0.5 rounded-full hidden sm:inline-flex shrink-0">
             Top Tendencias
           </span>
@@ -82,6 +82,8 @@ export const TrendingArtists: React.FC<TrendingArtistsProps> = ({
                   src={artist.avatarUrl}
                   alt={artist.name}
                   referrerPolicy="no-referrer"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src =

@@ -397,9 +397,9 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
 
           <div className="mt-5 w-full max-w-[300px] sm:max-w-[380px] lg:max-w-[460px] flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="text-lg sm:text-2xl font-extrabold text-white tracking-tight truncate">
+              <h2 className="text-lg sm:text-2xl font-extrabold text-white tracking-tight truncate">
                 {currentTrack.title}
-              </h1>
+              </h2>
               <div className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-300 mt-1 truncate">
                 {currentTrack.isExplicit && (
                   <span className="inline-flex items-center justify-center w-4 h-4 rounded-[3px] bg-slate-600/80 text-[10px] font-bold text-slate-100 shrink-0">
@@ -425,6 +425,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
             <button
               onClick={() => onToggleFavorite(currentTrack)}
               title={isFav ? 'Quitar de favoritos' : 'Añadir a favoritos'}
+              aria-label={isFav ? `Quitar ${currentTrack.title} de favoritos` : `Añadir ${currentTrack.title} a favoritos`}
               className={`p-2.5 rounded-full border transition-colors cursor-pointer shrink-0 ${
                 isFav
                   ? 'border-[#0becd5]/50 bg-cyan-500/15 text-[#0becd5]'

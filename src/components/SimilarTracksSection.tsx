@@ -43,12 +43,12 @@ export const SimilarTracksSection: React.FC<SimilarTracksSectionProps> = ({
             </div>
           </div>
           <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <h2 className="text-base font-bold text-white flex items-center gap-2">
               <span>Música Similar a</span>
               <span className="text-[#0becd5] truncate max-w-[200px] sm:max-w-xs font-semibold">
                 "{currentTrack.title}"
               </span>
-            </h3>
+            </h2>
             <p className="text-xs text-slate-400">
               Canciones distintas con ritmo y género similar ({currentTrack.genre || 'Música'}
               {currentTrack.bpm ? ` · ~${currentTrack.bpm} BPM` : ''})
@@ -88,6 +88,8 @@ export const SimilarTracksSection: React.FC<SimilarTracksSectionProps> = ({
                     src={track.coverUrl}
                     alt={track.title}
                     referrerPolicy="no-referrer"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                     onError={(e) => {
                       (e.target as HTMLImageElement).src =
@@ -109,13 +111,13 @@ export const SimilarTracksSection: React.FC<SimilarTracksSectionProps> = ({
 
                 {/* Track Details */}
                 <div className="min-w-0 flex-1">
-                  <h4
+                  <h3
                     className={`text-xs sm:text-sm font-semibold truncate ${
                       isCurrent ? 'text-[#0becd5]' : 'text-slate-100 group-hover:text-white'
                     }`}
                   >
                     {track.title}
-                  </h4>
+                  </h3>
                   <p className="text-[11px] text-slate-400 truncate mt-0.5">
                     {track.artist}
                     {track.genre ? ` · ${track.genre}` : ''}
@@ -132,6 +134,7 @@ export const SimilarTracksSection: React.FC<SimilarTracksSectionProps> = ({
                 <button
                   onClick={() => onToggleFavorite(track)}
                   title={isFav ? 'Quitar de favoritos' : 'Añadir a favoritos'}
+                  aria-label={isFav ? `Quitar ${track.title} de favoritos` : `Añadir ${track.title} a favoritos`}
                   className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                     isFav ? 'text-[#0becd5]' : 'text-slate-500 hover:text-white'
                   }`}

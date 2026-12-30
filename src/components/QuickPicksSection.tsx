@@ -137,6 +137,8 @@ export const QuickPicksSection: React.FC<QuickPicksSectionProps> = ({
                   src={track.coverUrl}
                   alt={track.title}
                   referrerPolicy="no-referrer"
+                  loading={idx < 3 ? 'eager' : 'lazy'}
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src =
@@ -200,6 +202,7 @@ export const QuickPicksSection: React.FC<QuickPicksSectionProps> = ({
                   <button
                     onClick={() => onToggleFavorite(track)}
                     title={isFav ? 'Quitar de favoritos' : 'Añadir a favoritos'}
+                    aria-label={isFav ? `Quitar ${track.title} de favoritos` : `Añadir ${track.title} a favoritos`}
                     className={`p-1 rounded-md transition-colors cursor-pointer ${
                       isFav ? 'text-[#1df0d8]' : 'text-slate-400 hover:text-white'
                     }`}
@@ -209,6 +212,7 @@ export const QuickPicksSection: React.FC<QuickPicksSectionProps> = ({
                   <button
                     onClick={() => onAddToPlaylist(track)}
                     title="Añadir a lista"
+                    aria-label={`Añadir ${track.title} a una lista`}
                     className="p-1 rounded-md text-slate-400 hover:text-white transition-colors cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />

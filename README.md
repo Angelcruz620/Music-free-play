@@ -1,6 +1,6 @@
 # MusicPlayFree
 
-Reproductor de música híbrido para computadora y móvil, diseñado con tema oscuro **glassmorphism**, acentos en cian (`#1bc4bc` / `#0becd5`), sin anuncios y sin suscripciones.
+Reproductor de música híbrido para computadora y móvil, diseñado con tema oscuro **glassmorphism**, acentos en cian (`#1bc4bc` / `#0becd5`), interfaz limpia sin banners y sin suscripciones.
 
 🌐 **Acceso directo a la web:** [https://music-play-free.netlify.app/](https://music-play-free.netlify.app/)
 

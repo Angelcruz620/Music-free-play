@@ -167,6 +167,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               onClick={onOpenCreatePlaylist}
               title="Crear nueva lista"
+              aria-label="Crear nueva lista"
               className="w-6 h-6 rounded-lg text-slate-400 hover:text-[#1df0d8] hover:bg-[#1df0d8]/10 flex items-center justify-center transition-colors cursor-pointer"
             >
               <Plus className="w-4 h-4" />
