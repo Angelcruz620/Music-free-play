@@ -16,8 +16,6 @@ import {
   Loader2,
   ChevronUp,
   ChevronDown,
-  Minimize2,
-  Maximize2,
 } from 'lucide-react';
 import { Track } from '../types/music';
 import { resolveRealAudioFallback } from '../services/youtubeService';
@@ -99,7 +97,6 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
   const [isBuffering, setIsBuffering] = useState<boolean>(false);
   const [ytRequested, setYtRequested] = useState<boolean>(false);
   const [ytApiLoaded, setYtApiLoaded] = useState<boolean>(false);
-  const [ytCompact, setYtCompact] = useState<boolean>(false);
   const [engineMode, setEngineMode] = useState<'youtube' | 'html5'>('html5');
   const engineModeRef = useRef<'youtube' | 'html5'>('html5');
 
@@ -591,34 +588,13 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
         onEnded={handleAudioEnded}
       />
 
-      {/* Compact visible YouTube player container (mounted on demand on first online play) */}
+      {/* On-demand YouTube audio container (only mounted after user starts an online track, visually hidden to keep UI clean) */}
       {ytRequested && (
         <div
-          className={`${
-            engineMode === 'youtube' ? 'flex' : 'hidden'
-          } fixed right-3 bottom-[202px] sm:right-4 sm:bottom-[142px] lg:bottom-[86px] z-[38] flex-col overflow-hidden rounded-xl bg-[#070d14] border border-[#1df0d8]/30 shadow-[0_14px_40px_rgba(0,0,0,0.75)] transition-all duration-200 ${
-            ytCompact
-              ? 'w-[128px] sm:w-[144px]'
-              : 'w-[176px] sm:w-[224px]'
-          }`}
+          aria-hidden="true"
+          className="fixed -left-[9999px] -top-[9999px] w-[200px] h-[200px] opacity-[0.01] pointer-events-none overflow-hidden"
         >
-          <div className="flex items-center justify-between gap-2 px-2 py-1 bg-[#0e1825]/95 border-b border-white/[0.08]">
-            <span className="text-[10px] font-medium text-slate-300 truncate">
-              {currentTrack?.title || 'Reproduciendo'}
-            </span>
-            <button
-              type="button"
-              onClick={() => setYtCompact((c) => !c)}
-              aria-label={ytCompact ? 'Ampliar mini reproductor de video' : 'Reducir mini reproductor de video'}
-              title={ytCompact ? 'Ampliar' : 'Reducir'}
-              className="p-0.5 rounded text-slate-400 hover:text-[#1df0d8] transition-colors cursor-pointer shrink-0"
-            >
-              {ytCompact ? <Maximize2 className="w-3 h-3" /> : <Minimize2 className="w-3 h-3" />}
-            </button>
-          </div>
-          <div className="relative w-full aspect-video bg-black">
-            <div id="musicplayfree-yt-embed" className="w-full h-full" />
-          </div>
+          <div id="musicplayfree-yt-embed" />
         </div>
       )}
 
