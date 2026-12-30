@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { TrendingArtist } from '../types/music';
-import { Flame, Sparkles, Check } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface TrendingArtistsProps {
   artists: TrendingArtist[];
@@ -13,85 +13,107 @@ export const TrendingArtists: React.FC<TrendingArtistsProps> = ({
   selectedArtist,
   onSelectArtist,
 }) => {
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  const handleScroll = (direction: 'left' | 'right') => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const offset = direction === 'left' ? -320 : 320;
+    el.scrollBy({ left: offset, behavior: 'smooth' });
+  };
+
   return (
-    <div className="w-full mb-8">
-      <div className="flex items-center justify-between mb-3 px-1">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#1bc4bc]/20 to-[#0becd5]/30 border border-cyan-500/30 flex items-center justify-center text-[#0becd5]">
-            <Flame className="w-4 h-4 fill-current animate-pulse text-[#0becd5]" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
-              Cantantes del Momento
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#0becd5] bg-cyan-950/60 border border-cyan-500/30 px-2 py-0.5 rounded-full hidden sm:inline-block">
-                Top Tendencias
-              </span>
-            </h3>
-            <p className="text-xs text-slate-400">
-              Explora y filtra las canciones de los artistas más escuchados
-            </p>
-          </div>
+    <section id="cantantes-del-momento" className="w-full mb-8 scroll-mt-24">
+      <div className="flex items-center justify-between gap-3 mb-3.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <h3 className="text-lg font-bold text-white tracking-tight truncate">
+            Cantantes del Momento
+          </h3>
+          <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#1df0d8] bg-[#1df0d8]/10 border border-[#1df0d8]/30 px-2.5 py-0.5 rounded-full hidden sm:inline-flex shrink-0">
+            Top Tendencias
+          </span>
         </div>
 
-        {selectedArtist && (
+        <div className="flex items-center gap-2 shrink-0">
+          {selectedArtist && (
+            <button
+              onClick={() => onSelectArtist('')}
+              className="text-xs font-medium text-[#1df0d8] hover:underline underline-offset-4 cursor-pointer mr-1"
+            >
+              Ver todos
+            </button>
+          )}
           <button
-            onClick={() => onSelectArtist('')}
-            className="text-xs text-cyan-400 hover:text-cyan-300 underline underline-offset-4 cursor-pointer"
+            onClick={() => handleScroll('left')}
+            aria-label="Artistas anteriores"
+            className="w-8 h-8 rounded-full border border-white/[0.08] bg-[#132030] hover:border-[#1df0d8]/60 hover:text-[#1df0d8] text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
           >
-            Ver todos los artistas
+            <ChevronLeft className="w-4 h-4" />
           </button>
-        )}
+          <button
+            onClick={() => handleScroll('right')}
+            aria-label="Siguientes artistas"
+            className="w-8 h-8 rounded-full border border-white/[0.08] bg-[#132030] hover:border-[#1df0d8]/60 hover:text-[#1df0d8] text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Horizontal Scroll Carousel */}
-      <div className="flex items-stretch gap-3 overflow-x-auto pb-2 pt-1 scroll-smooth no-scrollbar">
+      <div
+        ref={scrollRef}
+        className="flex items-stretch gap-3 overflow-x-auto pb-2 pt-0.5 scroll-smooth no-scrollbar"
+      >
         {artists.map((artist) => {
           const isSelected = selectedArtist.toLowerCase() === artist.name.toLowerCase();
           return (
             <button
               key={artist.id}
               onClick={() => onSelectArtist(isSelected ? '' : artist.name)}
-              className={`shrink-0 flex items-center gap-3 p-2.5 pr-4 rounded-2xl glass-card transition-all cursor-pointer group text-left ${
+              className={`shrink-0 flex items-center gap-3 p-3 pr-5 rounded-xl border transition-all cursor-pointer group text-left min-w-[205px] ${
                 isSelected
-                  ? 'border-[#0becd5] bg-cyan-950/30 shadow-lg shadow-cyan-950/50 ring-1 ring-[#0becd5]'
-                  : 'hover:border-cyan-500/40 hover:bg-slate-900/60'
+                  ? 'active-track-glow'
+                  : 'bg-[#132030]/75 border-white/[0.06] hover:bg-[#17273b] hover:border-[#1df0d8]/35'
               }`}
             >
-              <div className="relative w-12 h-12 rounded-full overflow-hidden shrink-0 border-2 border-cyan-500/30 group-hover:border-[#0becd5] transition-colors">
+              <div className="relative w-12 h-12 rounded-full overflow-hidden shrink-0 border border-white/10 group-hover:border-[#1df0d8]/60 transition-colors bg-[#0b131d]">
                 <img
                   src={artist.avatarUrl}
                   alt={artist.name}
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src =
-                      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100%" height="100%" fill="%230b0f19"/><circle cx="50" cy="50" r="25" fill="%231bc4bc"/></svg>';
+                      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100%" height="100%" fill="%230b131d"/><circle cx="50" cy="50" r="24" fill="%2318d2c2" opacity="0.5"/></svg>';
                   }}
                 />
                 {isSelected && (
-                  <div className="absolute inset-0 bg-[#0becd5]/30 flex items-center justify-center">
-                    <Check className="w-5 h-5 text-white stroke-[3]" />
+                  <div className="absolute inset-0 bg-[#1df0d8]/35 flex items-center justify-center">
+                    <Check className="w-5 h-5 text-[#070d14] stroke-[3]" />
                   </div>
                 )}
               </div>
 
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className={`text-xs font-semibold truncate ${isSelected ? 'text-[#0becd5]' : 'text-white group-hover:text-[#0becd5]'}`}>
-                    {artist.name}
-                  </span>
+                <div
+                  className={`text-[13px] font-semibold truncate ${
+                    isSelected ? 'text-[#1df0d8]' : 'text-white group-hover:text-[#1df0d8]'
+                  }`}
+                >
+                  {artist.name}
+                </div>
+                <div className="text-[11px] text-slate-300 font-mono tabular-nums mt-0.5">
+                  {artist.monthlyListeners} oyentes
                 </div>
                 <div className="text-[11px] text-slate-400 truncate">
                   {artist.genre}
-                </div>
-                <div className="text-[10px] text-cyan-400/90 font-mono tabular-nums">
-                  {artist.monthlyListeners} oyentes
                 </div>
               </div>
             </button>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 };

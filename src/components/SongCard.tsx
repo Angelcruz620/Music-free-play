@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Pause, Heart, Plus } from 'lucide-react';
+import { Play, Pause, Heart, Plus, Trash2 } from 'lucide-react';
 import { Track } from '../types/music';
 
 interface SongCardProps {
@@ -10,6 +10,7 @@ interface SongCardProps {
   onPlay: (track: Track) => void;
   onToggleFavorite: (track: Track) => void;
   onAddToPlaylist: (track: Track) => void;
+  onDeleteLocal?: (track: Track) => void;
 }
 
 function formatDuration(seconds: number): string {
@@ -27,6 +28,7 @@ export const SongCard: React.FC<SongCardProps> = ({
   onPlay,
   onToggleFavorite,
   onAddToPlaylist,
+  onDeleteLocal,
 }) => {
   return (
     <div
@@ -123,13 +125,25 @@ export const SongCard: React.FC<SongCardProps> = ({
           <Heart className={`w-4 h-4 ${isFavorite ? 'fill-[#0becd5]' : ''}`} />
         </button>
 
-        <button
-          onClick={() => onAddToPlaylist(track)}
-          title="Añadir a lista personalizada"
-          className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
-        >
-          <Plus className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-0.5">
+          {track.source === 'local' && onDeleteLocal && (
+            <button
+              onClick={() => onDeleteLocal(track)}
+              title="Quitar de la app (no borra el archivo de tu equipo)"
+              aria-label={`Quitar ${track.title} de la app`}
+              className="p-2 rounded-lg text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+          <button
+            onClick={() => onAddToPlaylist(track)}
+            title="Añadir a lista personalizada"
+            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-colors cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </div>
   );

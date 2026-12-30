@@ -3,6 +3,9 @@ import { Track, Playlist, ViewMode, SearchFilters } from './types/music';
 import {
   scanLocalDirectory,
   parseFileList,
+  isDirectoryPickerAvailable,
+  removeLocalFile,
+  clearLocalFiles,
 } from './services/localMusicService';
 import {
   searchYouTubeMusic,
@@ -26,6 +29,9 @@ import {
   importLibraryFromJson,
   loadSavedTracksMetadata,
   saveTracksMetadata,
+  loadKnownTracksCache,
+  saveKnownTrackToCache,
+  removeTracksFromLibrary,
   FAVORITES_PLAYLIST_ID,
 } from './services/storageService';
 
@@ -53,7 +59,9 @@ import {
   List,
   Sparkles,
   Upload,
+  FileAudio,
   ArrowLeft,
+  X,
 } from 'lucide-react';
 
 export default function App() {
@@ -67,6 +75,7 @@ export default function App() {
   const [onlineTracks, setOnlineTracks] = useState<Track[]>(CURATED_ONLINE_TRACKS);
   const [playlists, setPlaylists] = useState<Playlist[]>(() => loadPlaylists());
   const [favorites, setFavorites] = useState<string[]>(() => loadFavorites());
+  const [cachedKnownTracks, setCachedKnownTracks] = useState<Track[]>(() => loadKnownTracksCache());
 
   // Search & Filter State
   const [filters, setFilters] = useState<SearchFilters>({
@@ -97,6 +106,9 @@ export default function App() {
   const [playlistModalOpen, setPlaylistModalOpen] = useState<boolean>(false);
   const [trackForPlaylist, setTrackForPlaylist] = useState<Track | null>(null);
   const [apiKeyModalOpen, setApiKeyModalOpen] = useState<boolean>(false);
+  const [showFilters, setShowFilters] = useState<boolean>(false);
+  const [helpOpen, setHelpOpen] = useState<boolean>(false);
+  const [confirmClearLocalOpen, setConfirmClearLocalOpen] = useState<boolean>(false);
   const [statusNotification, setStatusNotification] = useState<string | null>(null);
 
   // Playback Time & Karaoke Sync State
@@ -134,6 +146,7 @@ export default function App() {
 
   // Hidden file input references for universal folder & file upload
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const audioFilesInputRef = useRef<HTMLInputElement | null>(null);
   const jsonImportInputRef = useRef<HTMLInputElement | null>(null);
 
   // Load saved metadata on start (only tracks with valid playable URLs)
@@ -197,11 +210,19 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [filters.query, filters.genre, filters.artist]);
 
-  // Folder scanning handler
+  // Folder scanning handler (synchronous fallback preserves user gesture in iframes/unsupported browsers)
   const handleOpenFolderPicker = async () => {
+    if (!isDirectoryPickerAvailable()) {
+      fileInputRef.current?.click();
+      return;
+    }
+
     setIsScanning(true);
     try {
       const scanned = await scanLocalDirectory();
+      if (scanned === null) {
+        return;
+      }
       if (scanned.length > 0) {
         setLocalTracks((prev) => {
           // Merge unique by id
@@ -213,12 +234,14 @@ export default function App() {
         });
         notify(`¡Escaneo exitoso! Se detectaron ${scanned.length} canciones con carátulas y etiquetas.`);
         setCurrentView('local');
+      } else {
+        notify('No se encontraron archivos de audio (.mp3, .m4a, .wav, .ogg o .flac) en la carpeta seleccionada.');
       }
     } catch (err: any) {
-      if (err.message === 'FILE_SYSTEM_PICKER_NOT_SUPPORTED') {
+      if (err?.message === 'FILE_SYSTEM_PICKER_NOT_SUPPORTED') {
         // Fallback to standard webkitdirectory file input
         fileInputRef.current?.click();
-      } else {
+      } else if (err?.name !== 'AbortError') {
         console.warn('Escaneo cancelado o no soportado:', err);
       }
     } finally {
@@ -226,7 +249,7 @@ export default function App() {
     }
   };
 
-  // Handle fallback file input change (for webkitdirectory)
+  // Handle fallback file input change (for webkitdirectory or individual audio selection)
   const handleFileInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return;
     setIsScanning(true);
@@ -242,6 +265,8 @@ export default function App() {
         });
         notify(`¡Añadidas ${scanned.length} canciones locales correctamente!`);
         setCurrentView('local');
+      } else {
+        notify('No se encontraron archivos de audio (.mp3, .m4a, .wav, .ogg o .flac) en la selección.');
       }
     } catch (err) {
       console.error('Error procesando archivos locales:', err);
@@ -359,6 +384,8 @@ export default function App() {
 
   // Favorites & Playlists Handlers
   const handleToggleFavorite = (track: Track) => {
+    saveKnownTrackToCache(track);
+    setCachedKnownTracks(loadKnownTracksCache());
     const isNowFav = toggleFavorite(track.id);
     setFavorites(loadFavorites());
     setPlaylists(loadPlaylists());
@@ -394,10 +421,98 @@ export default function App() {
       if (p.trackIds.includes(trackId)) {
         removeTrackFromPlaylist(playlistId, trackId);
       } else {
+        const trackObj =
+          (trackForPlaylist && trackForPlaylist.id === trackId ? trackForPlaylist : null) ||
+          allKnownTracksMap.get(trackId);
+        if (trackObj) {
+          saveKnownTrackToCache(trackObj);
+          setCachedKnownTracks(loadKnownTracksCache());
+        }
         addTrackToPlaylist(playlistId, trackId);
       }
       setPlaylists(loadPlaylists());
     }
+  };
+
+  // Remove local tracks ONLY from the app (never touches user files on disk)
+  const revokeLocalBlobUrls = (track: Track) => {
+    if (track.audioUrl?.startsWith('blob:')) {
+      try {
+        URL.revokeObjectURL(track.audioUrl);
+      } catch {
+        // Ignore already-revoked URLs
+      }
+    }
+    if (track.coverUrl?.startsWith('blob:')) {
+      try {
+        URL.revokeObjectURL(track.coverUrl);
+      } catch {
+        // Ignore already-revoked URLs
+      }
+    }
+  };
+
+  const handleRemoveLocalTrack = (track: Track) => {
+    if (track.source !== 'local') return;
+    revokeLocalBlobUrls(track);
+    removeLocalFile(track.id);
+
+    setLocalTracks((prev) => {
+      const updated = prev.filter((t) => t.id !== track.id);
+      saveTracksMetadata(updated);
+      return updated;
+    });
+
+    removeTracksFromLibrary([track.id]);
+    const refreshedPlaylists = loadPlaylists();
+    setFavorites(loadFavorites());
+    setPlaylists(refreshedPlaylists);
+    setSelectedPlaylist((prev) =>
+      prev ? refreshedPlaylists.find((p) => p.id === prev.id) || null : null
+    );
+
+    const remainingQueue = queue.filter((t) => t.id !== track.id);
+    setQueue(remainingQueue);
+    if (currentTrack?.id === track.id) {
+      setIsPlaying(false);
+      setCurrentTrack(remainingQueue[0] || null);
+    }
+
+    notify(`"${track.title}" quitada de la app (tu archivo sigue en tu equipo).`);
+  };
+
+  const handleClearAllLocalTracks = () => {
+    const count = localTracks.length;
+    if (count === 0) {
+      setConfirmClearLocalOpen(false);
+      return;
+    }
+
+    const removedIds = localTracks.map((t) => t.id);
+    const removedSet = new Set(removedIds);
+    localTracks.forEach(revokeLocalBlobUrls);
+    clearLocalFiles();
+
+    setLocalTracks([]);
+    saveTracksMetadata([]);
+
+    removeTracksFromLibrary(removedIds);
+    const refreshedPlaylists = loadPlaylists();
+    setFavorites(loadFavorites());
+    setPlaylists(refreshedPlaylists);
+    setSelectedPlaylist((prev) =>
+      prev ? refreshedPlaylists.find((p) => p.id === prev.id) || null : null
+    );
+
+    const remainingQueue = queue.filter((t) => !removedSet.has(t.id));
+    setQueue(remainingQueue);
+    if (currentTrack && removedSet.has(currentTrack.id)) {
+      setIsPlaying(false);
+      setCurrentTrack(remainingQueue[0] || null);
+    }
+
+    setConfirmClearLocalOpen(false);
+    notify(`Se quitaron ${count} canciones locales de la app (tus archivos siguen en tu equipo).`);
   };
 
   // JSON Import & Export
@@ -423,6 +538,9 @@ export default function App() {
   // Catalog of all known tracks keyed by ID to prevent duplicate instances
   const allKnownTracksMap = useMemo(() => {
     const map = new Map<string, Track>();
+    for (const t of cachedKnownTracks) {
+      map.set(t.id, t);
+    }
     for (const t of CURATED_ONLINE_TRACKS) {
       map.set(t.id, t);
     }
@@ -433,7 +551,27 @@ export default function App() {
       map.set(t.id, t);
     }
     return map;
-  }, [onlineTracks, localTracks]);
+  }, [cachedKnownTracks, onlineTracks, localTracks]);
+
+  // Exact counts of resolvable tracks so badges always match the displayed songs
+  const visibleFavoritesCount = useMemo(() => {
+    const seen = new Set<string>();
+    for (const id of favorites) {
+      if (allKnownTracksMap.has(id)) seen.add(id);
+    }
+    return seen.size;
+  }, [favorites, allKnownTracksMap]);
+
+  const getResolvedPlaylistCount = useCallback(
+    (playlist: Playlist) => {
+      const seen = new Set<string>();
+      for (const id of playlist.trackIds) {
+        if (allKnownTracksMap.has(id)) seen.add(id);
+      }
+      return seen.size;
+    },
+    [allKnownTracksMap]
+  );
 
   const allKnownTracksList = useMemo(() => Array.from(allKnownTracksMap.values()), [allKnownTracksMap]);
 
@@ -557,7 +695,7 @@ export default function App() {
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="min-h-screen bg-[#05070c] text-slate-100 flex flex-col font-sans relative selection:bg-cyan-500/20 selection:text-[#0becd5]"
+      className="min-h-screen w-full max-w-[100vw] overflow-x-clip bg-[#070d14] text-[#e8f0f7] flex font-sans relative selection:bg-[#18d2c2]/25 selection:text-[#1df0d8]"
     >
       {/* Hidden Universal File Inputs */}
       <input
@@ -568,7 +706,15 @@ export default function App() {
         webkitdirectory=""
         directory=""
         multiple
-        accept="audio/*"
+        accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac"
+        className="hidden"
+      />
+      <input
+        type="file"
+        ref={audioFilesInputRef}
+        onChange={handleFileInputChange}
+        multiple
+        accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac"
         className="hidden"
       />
       <input
@@ -581,60 +727,96 @@ export default function App() {
 
       {/* Floating Status Notification Toast */}
       {statusNotification && (
-        <div className="fixed top-18 right-6 z-50 glass-card border border-cyan-400/40 text-[#0becd5] text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-top-3">
-          <Sparkles className="w-4 h-4 text-[#0becd5]" />
+        <div className="fixed top-20 right-6 z-50 bg-[#0e1825]/95 backdrop-blur-xl border border-[#1df0d8]/40 text-[#1df0d8] text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-top-3">
+          <Sparkles className="w-4 h-4 text-[#1df0d8]" />
           <span>{statusNotification}</span>
         </div>
       )}
 
       {/* Drag & Drop Visual Overlay */}
       {isDraggingOver && (
-        <div className="fixed inset-0 z-50 bg-[#05070c]/90 backdrop-blur-xl border-4 border-dashed border-[#0becd5] flex flex-col items-center justify-center pointer-events-none animate-in fade-in">
-          <Upload className="w-16 h-16 text-[#0becd5] animate-bounce mb-4" />
+        <div className="fixed inset-0 z-50 bg-[#070d14]/92 backdrop-blur-xl border-4 border-dashed border-[#1df0d8] flex flex-col items-center justify-center pointer-events-none animate-in fade-in">
+          <Upload className="w-16 h-16 text-[#1df0d8] animate-bounce mb-4" />
           <h2 className="text-2xl font-bold text-white mb-2">Suelta tus canciones o carpetas aquí</h2>
-          <p className="text-sm text-cyan-300">MusicPlayFree extraerá carátulas, títulos y artistas automáticamente.</p>
+          <p className="text-sm text-[#18d2c2]">MusicPlayFree extraerá carátulas, títulos y artistas automáticamente.</p>
         </div>
       )}
 
-      {/* Navigation Top Bar */}
-      <Navbar
+      {/* Fixed Full-Height Left Sidebar (Desktop) */}
+      <Sidebar
         currentView={currentView}
+        activeQuickTab={filters.quickTab}
         onSelectView={(v) => {
           setSelectedPlaylist(null);
           setCurrentView(v);
+          if (v === 'explore') {
+            setFilters((prev) => ({ ...prev, quickTab: 'all' }));
+          }
         }}
-        onOpenFolderPicker={handleOpenFolderPicker}
-        onOpenApiKeyModal={() => setApiKeyModalOpen(true)}
-        onExportJson={handleExportJson}
-        onImportJsonClick={() => jsonImportInputRef.current?.click()}
-        isScanning={isScanning}
+        onJumpToArtists={() => {
+          setSelectedPlaylist(null);
+          setCurrentView('explore');
+          setFilters((prev) => ({ ...prev, quickTab: 'all' }));
+          setTimeout(() => {
+            document.getElementById('cantantes-del-momento')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 80);
+        }}
+        onOpenSimilarRadio={() => {
+          setSelectedPlaylist(null);
+          setCurrentView('explore');
+          setFilters((prev) => ({ ...prev, quickTab: 'similar' }));
+        }}
+        playlists={playlists}
+        selectedPlaylistId={selectedPlaylist?.id || null}
+        onSelectPlaylist={(p) => {
+          setSelectedPlaylist(p);
+          setCurrentView('playlist-detail');
+        }}
+        onOpenCreatePlaylist={() => {
+          setTrackForPlaylist(null);
+          setPlaylistModalOpen(true);
+        }}
+        onOpenSettings={() => setApiKeyModalOpen(true)}
+        onOpenHelp={() => setHelpOpen(true)}
+        localTrackCount={localTracks.length}
+        favoritesCount={visibleFavoritesCount}
+        getPlaylistCount={getResolvedPlaylistCount}
       />
 
-      {/* Main Workspace Layout */}
-      <div className="flex-1 flex max-w-7xl w-full mx-auto pb-28 lg:pb-24">
-        {/* Desktop Left Sidebar */}
-        <Sidebar
+      {/* Right Workspace Column (Consolidated Top Header + Scrollable Content) */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+        <Navbar
           currentView={currentView}
           onSelectView={(v) => {
             setSelectedPlaylist(null);
             setCurrentView(v);
           }}
-          playlists={playlists}
-          selectedPlaylistId={selectedPlaylist?.id || null}
-          onSelectPlaylist={(p) => {
-            setSelectedPlaylist(p);
-            setCurrentView('playlist-detail');
-          }}
-          onOpenCreatePlaylist={() => {
-            setTrackForPlaylist(null);
-            setPlaylistModalOpen(true);
-          }}
-          localTrackCount={localTracks.length}
-          favoritesCount={favorites.length}
+          filters={filters}
+          onChangeFilters={setFilters}
+          onSearchSubmit={handlePerformSearch}
+          showFilters={showFilters}
+          onToggleFilters={() => setShowFilters((s) => !s)}
+          onOpenFolderPicker={handleOpenFolderPicker}
+          onOpenApiKeyModal={() => setApiKeyModalOpen(true)}
+          onExportJson={handleExportJson}
+          onImportJsonClick={() => jsonImportInputRef.current?.click()}
+          isScanning={isScanning}
         />
 
         {/* Central Content Area */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 min-w-0">
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-[210px] sm:pb-[168px] lg:pb-28 min-w-0">
+          {/* Explorar Online Page Title */}
+          {currentView === 'explore' && (
+            <div className="mb-4">
+              <h1 className="text-2xl sm:text-[28px] font-extrabold text-white tracking-tight leading-tight">
+                Explorar Online
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                Descubre nueva música, tendencias y recomendaciones basadas en tus gustos
+              </p>
+            </div>
+          )}
+
           {/* Playlist Detail Header */}
           {currentView === 'playlist-detail' && selectedPlaylist && (
             <div className="mb-6 p-6 rounded-3xl glass-card border border-cyan-500/25 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950">
@@ -695,34 +877,44 @@ export default function App() {
               <p className="text-xs sm:text-sm text-slate-400 max-w-md mx-auto leading-relaxed">
                 Selecciona la carpeta donde guardas tus archivos MP3 o arrástralos directamente a la pantalla. MusicPlayFree leerá las carátulas incrustadas y los títulos sin subir nada a la nube.
               </p>
-              <button
-                onClick={handleOpenFolderPicker}
-                disabled={isScanning}
-                className="px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#05070c] bg-gradient-to-r from-[#1bc4bc] to-[#0becd5] rounded-xl hover:brightness-110 active:scale-95 transition-all inline-flex items-center gap-2 shadow-lg shadow-cyan-500/30 cursor-pointer disabled:opacity-50"
-              >
-                <FolderPlus className="w-4 h-4" />
-                <span>{isScanning ? 'Escaneando archivos...' : 'Seleccionar Carpeta del Equipo'}</span>
-              </button>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <button
+                  onClick={handleOpenFolderPicker}
+                  disabled={isScanning}
+                  className="px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#05070c] bg-gradient-to-r from-[#1bc4bc] to-[#0becd5] rounded-xl hover:brightness-110 active:scale-95 transition-all inline-flex items-center gap-2 shadow-lg shadow-cyan-500/30 cursor-pointer disabled:opacity-50"
+                >
+                  <FolderPlus className="w-4 h-4" />
+                  <span>{isScanning ? 'Escaneando archivos...' : 'Seleccionar Carpeta del Equipo'}</span>
+                </button>
+                <button
+                  onClick={() => audioFilesInputRef.current?.click()}
+                  disabled={isScanning}
+                  className="px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#1df0d8] bg-[#132030] border border-[#1df0d8]/30 rounded-xl hover:bg-[#18293d] hover:border-[#1df0d8]/60 active:scale-95 transition-all inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  <FileAudio className="w-4 h-4" />
+                  <span>Seleccionar Archivos de Audio</span>
+                </button>
+              </div>
             </div>
           )}
 
-          {/* Search and Advanced Filters */}
+          {/* Category Pill Tabs & Collapsible Advanced Filters */}
           {currentView !== 'playlists' && (
             <SearchBar
               filters={filters}
               onChangeFilters={setFilters}
-              onSearchSubmit={handlePerformSearch}
               totalResults={displayedTracks.length}
-              currentTrackTitle={currentTrack?.title}
+              showAdvanced={showFilters}
             />
           )}
 
-          {/* Selección rápida (cuadrícula 3x4 paginada estilo YouTube Music) */}
+          {/* Selección rápida (cuadrícula 3x4 paginada estilo MusicPlayFree) */}
           {currentView === 'explore' && !filters.query && !filters.artist && filters.genre === 'all' && (
             <QuickPicksSection
               tracks={quickPicksTracks}
               currentTrack={currentTrack}
               seedTrackTitle={recommendationSeedTrack?.title}
+              seedTrackGenre={recommendationSeedTrack?.genre}
               isPlaying={isPlaying}
               favorites={favorites}
               onPlayTrack={(t, q) => handlePlayTrack(t, q || quickPicksTracks, 'Selección rápida')}
@@ -798,25 +990,38 @@ export default function App() {
             </div>
 
             {currentView !== 'playlists' && (
-              <div className="flex items-center p-1 rounded-xl glass-input gap-1">
-                <button
-                  onClick={() => setViewType('grid')}
-                  title="Vista en cuadrícula"
-                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                    viewType === 'grid' ? 'bg-[#1bc4bc] text-slate-950' : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <LayoutGrid className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setViewType('table')}
-                  title="Vista en lista"
-                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                    viewType === 'table' ? 'bg-[#1bc4bc] text-slate-950' : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <List className="w-4 h-4" />
-                </button>
+              <div className="flex items-center gap-2">
+                {currentView === 'local' && localTracks.length > 0 && (
+                  <button
+                    onClick={() => setConfirmClearLocalOpen(true)}
+                    title="Quitar toda la música local de la app (no borra tus archivos)"
+                    className="px-3 py-1.5 rounded-xl text-xs font-medium text-red-300 bg-red-500/10 border border-red-500/25 hover:bg-red-500/20 hover:border-red-400/50 transition-colors flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Vaciar lista</span>
+                  </button>
+                )}
+
+                <div className="flex items-center p-1 rounded-xl glass-input gap-1">
+                  <button
+                    onClick={() => setViewType('grid')}
+                    title="Vista en cuadrícula"
+                    className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                      viewType === 'grid' ? 'bg-[#1bc4bc] text-slate-950' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <LayoutGrid className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => setViewType('table')}
+                    title="Vista en lista"
+                    className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                      viewType === 'table' ? 'bg-[#1bc4bc] text-slate-950' : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <List className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -854,7 +1059,7 @@ export default function App() {
                         <Sparkles className="w-5 h-5" />
                       </div>
                       <span className="text-xs font-mono tabular-nums text-slate-400">
-                        {playlist.trackIds.length} canciones
+                        {getResolvedPlaylistCount(playlist)} canciones
                       </span>
                     </div>
                     <h3 className="text-base font-bold text-white group-hover:text-[#0becd5] transition-colors truncate">
@@ -921,6 +1126,7 @@ export default function App() {
               }}
               onToggleFavorite={handleToggleFavorite}
               onAddToPlaylist={handleAddToPlaylistPrompt}
+              onDeleteLocal={handleRemoveLocalTrack}
               onPrimaryEmptyAction={
                 currentView === 'local' ? handleOpenFolderPicker : () => setFilters({ query: '', genre: 'all', artist: '', source: 'all' })
               }
@@ -967,6 +1173,7 @@ export default function App() {
         onToggleRepeat={handleToggleRepeat}
         isFavorite={currentTrack ? favorites.includes(currentTrack.id) : false}
         onToggleFavorite={handleToggleFavorite}
+        onAddToPlaylist={handleAddToPlaylistPrompt}
         onOpenLyrics={() => {
           if (nowPlayingOpen && nowPlayingTab === 'lyrics') {
             setNowPlayingOpen(false);
@@ -992,7 +1199,7 @@ export default function App() {
           setCurrentView(v);
         }}
         localCount={localTracks.length}
-        favoritesCount={favorites.length}
+        favoritesCount={visibleFavoritesCount}
       />
 
       {/* Modals */}
@@ -1028,6 +1235,83 @@ export default function App() {
           handlePerformSearch();
         }}
       />
+
+      {/* Help Modal */}
+      {helpOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-150"
+          onClick={() => setHelpOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl bg-[#0e1825] border border-white/10 shadow-2xl p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-white">Ayuda de MusicPlayFree</h3>
+              <button
+                onClick={() => setHelpOpen(false)}
+                aria-label="Cerrar ayuda"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
+              <p>
+                <strong className="text-[#1df0d8]">Música en línea:</strong> reproduce canciones directamente en streaming desde YouTube y añade tu clave gratuita de YouTube Data API en <em>Ajustes / Herramientas</em> si deseas ampliar la búsqueda a pistas completas.
+              </p>
+              <p>
+                <strong className="text-[#1df0d8]">Música local (MP3):</strong> pulsa <em>Escanear Carpeta</em> o arrastra tus archivos de audio a la ventana para leer carátulas y metadatos sin subirlos a ningún servidor.
+              </p>
+              <p>
+                <strong className="text-[#1df0d8]">Vista expandida y letras:</strong> pulsa la flecha hacia arriba en la barra inferior o el botón <em>Letra</em> para abrir la carátula grande, la cola, el karaoke sincronizado y las canciones similares.
+              </p>
+              <p>
+                <strong className="text-[#1df0d8]">Respaldo de listas:</strong> desde <em>Ajustes / Herramientas</em> puedes exportar e importar tus listas y favoritos en formato JSON.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Confirm Clear Local Music Modal */}
+      {confirmClearLocalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-150"
+          onClick={() => setConfirmClearLocalOpen(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl bg-[#0e1825] border border-white/10 shadow-2xl p-6 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white">Vaciar música local</h3>
+                <p className="text-xs text-slate-400">Solo se quitará de MusicPlayFree</p>
+              </div>
+            </div>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              ¿Deseas quitar las <strong>{localTracks.length}</strong> canciones locales de la app? Tus archivos originales en tu equipo <strong>no serán eliminados</strong>.
+            </p>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                onClick={() => setConfirmClearLocalOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleClearAllLocalTracks}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-red-500/85 hover:bg-red-500 transition-colors cursor-pointer"
+              >
+                Quitar de la app
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

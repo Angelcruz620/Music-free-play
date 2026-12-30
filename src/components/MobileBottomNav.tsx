@@ -16,8 +16,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   favoritesCount,
 }) => {
   return (
-    <div className="lg:hidden fixed bottom-[72px] sm:bottom-[78px] left-0 right-0 z-30 glass-panel border-t border-cyan-500/15 py-1 px-2 select-none shadow-xl">
-      <div className="grid grid-cols-4 items-center max-w-md mx-auto">
+    <div className="lg:hidden fixed bottom-0 left-0 right-0 z-30 h-[58px] bg-[#0b131d]/98 backdrop-blur-xl border-t border-white/[0.08] px-2 flex items-center select-none shadow-2xl">
+      <div className="grid grid-cols-4 items-center w-full max-w-md mx-auto">
         <button
           onClick={() => onSelectView('explore')}
           className={`flex flex-col items-center justify-center min-h-[44px] py-1 transition-colors cursor-pointer ${

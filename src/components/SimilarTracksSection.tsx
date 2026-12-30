@@ -33,9 +33,9 @@ export const SimilarTracksSection: React.FC<SimilarTracksSectionProps> = ({
   if (!currentTrack || similarTracks.length === 0) return null;
 
   return (
-    <div className="w-full mb-8 p-5 sm:p-6 rounded-3xl glass-card border border-cyan-500/25 bg-gradient-to-br from-slate-950 via-[#0a121e] to-slate-950 shadow-xl shadow-cyan-950/20">
+    <div className="w-full mb-8 p-5 sm:p-6 rounded-2xl bg-[#0e1825]/88 border border-white/[0.06] shadow-[0_18px_50px_-20px_rgba(0,0,0,0.65)]">
       {/* Header with Title and "Radio Similar" CTA */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-cyan-500/20">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-white/[0.06]">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#1bc4bc] to-[#0becd5] p-0.5 flex items-center justify-center shadow-lg shadow-cyan-500/30">
             <div className="w-full h-full bg-[#05070c] rounded-[10px] flex items-center justify-center">

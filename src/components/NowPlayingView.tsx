@@ -333,7 +333,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
     <div
       role="dialog"
       aria-label="Reproduciendo ahora"
-      className="fixed inset-0 z-[35] bg-[#05070c] flex flex-col pb-[96px] sm:pb-[102px] animate-in fade-in slide-in-from-bottom-6 duration-250 overflow-hidden"
+      className="fixed inset-0 z-[35] bg-[#070d14] flex flex-col pb-[182px] sm:pb-[144px] lg:pb-[86px] animate-in fade-in slide-in-from-bottom-6 duration-250 overflow-hidden"
     >
       {/* Subtle Ambient Background Derived from Cover */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -344,7 +344,7 @@ export const NowPlayingView: React.FC<NowPlayingViewProps> = ({
           referrerPolicy="no-referrer"
           className="w-full h-full object-cover scale-125 opacity-[0.14] blur-3xl saturate-150"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#05070c]/70 via-[#05070c]/88 to-[#05070c]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#070d14]/70 via-[#070d14]/88 to-[#070d14]" />
       </div>
 
       {/* Top Header Strip */}

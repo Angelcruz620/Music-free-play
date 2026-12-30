@@ -1,10 +1,26 @@
-import React from 'react';
-import { Radio, FolderPlus, KeyRound, DownloadCloud, UploadCloud } from 'lucide-react';
-import { ViewMode } from '../types/music';
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  Search,
+  X,
+  FolderPlus,
+  Settings,
+  SlidersHorizontal,
+  ChevronDown,
+  KeyRound,
+  DownloadCloud,
+  UploadCloud,
+  AudioLines,
+} from 'lucide-react';
+import { SearchFilters, ViewMode } from '../types/music';
 
 interface NavbarProps {
   currentView: ViewMode;
   onSelectView: (view: ViewMode) => void;
+  filters: SearchFilters;
+  onChangeFilters: (filters: SearchFilters) => void;
+  onSearchSubmit: () => void;
+  showFilters: boolean;
+  onToggleFilters: () => void;
   onOpenFolderPicker: () => void;
   onOpenApiKeyModal: () => void;
   onExportJson: () => void;
@@ -13,104 +29,231 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
-  currentView,
   onSelectView,
+  filters,
+  onChangeFilters,
+  onSearchSubmit,
+  showFilters,
+  onToggleFilters,
   onOpenFolderPicker,
   onOpenApiKeyModal,
   onExportJson,
   onImportJsonClick,
   isScanning,
 }) => {
-  return (
-    <header className="sticky top-0 z-30 w-full glass-panel border-b border-cyan-500/15 px-4 sm:px-6 py-3.5">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 md:gap-8">
-        {/* Zone 1: Brand Wordmark */}
-        <button
-          onClick={() => onSelectView('explore')}
-          className="flex items-center gap-2.5 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded-lg"
-        >
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#1bc4bc] to-[#0becd5] p-0.5 flex items-center justify-center shadow-lg shadow-cyan-500/20 group-hover:shadow-cyan-400/40 transition-shadow">
-            <div className="w-full h-full bg-[#05070c] rounded-[6px] flex items-center justify-center">
-              <Radio className="w-4 h-4 text-[#0becd5] animate-pulse" />
-            </div>
-          </div>
-          <span className="text-lg font-bold tracking-tight text-white group-hover:text-[#0becd5] transition-colors whitespace-nowrap shrink-0">
-            MusicPlay<span className="text-[#0becd5]">Free</span>
-          </span>
-        </button>
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsRef = useRef<HTMLDivElement | null>(null);
 
-        {/* Zone 2: Navigation Links (Desktop) */}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (toolsRef.current && !toolsRef.current.contains(e.target as Node)) {
+        setToolsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [toolsOpen]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      onSearchSubmit();
+    }
+  };
+
+  const hasActiveAdvancedFilter = filters.genre !== 'all' || Boolean(filters.artist);
+
+  return (
+    <header className="sticky top-0 z-20 w-full bg-[#070d14]/88 backdrop-blur-xl border-b border-white/[0.06] px-4 sm:px-6 lg:px-8 py-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        {/* Top Row on Mobile: Brand + Action Buttons | On Desktop: Search + Source Chips */}
+        <div className="flex items-center justify-between gap-3 lg:flex-1 min-w-0">
+          {/* Mobile Brand Logo (desktop has it in Sidebar) */}
           <button
             onClick={() => onSelectView('explore')}
-            className={`whitespace-nowrap shrink-0 hover:text-[#0becd5] transition-colors cursor-pointer ${
-              currentView === 'explore' ? 'text-[#0becd5] font-semibold' : ''
-            }`}
+            className="flex lg:hidden items-center gap-2 shrink-0 cursor-pointer"
           >
-            Explorar Online
-          </button>
-          <button
-            onClick={() => onSelectView('local')}
-            className={`whitespace-nowrap shrink-0 hover:text-[#0becd5] transition-colors cursor-pointer ${
-              currentView === 'local' ? 'text-[#0becd5] font-semibold' : ''
-            }`}
-          >
-            Música Local
-          </button>
-          <button
-            onClick={() => onSelectView('favorites')}
-            className={`whitespace-nowrap shrink-0 hover:text-[#0becd5] transition-colors cursor-pointer ${
-              currentView === 'favorites' ? 'text-[#0becd5] font-semibold' : ''
-            }`}
-          >
-            Favoritos
-          </button>
-          <button
-            onClick={() => onSelectView('playlists')}
-            className={`whitespace-nowrap shrink-0 hover:text-[#0becd5] transition-colors cursor-pointer ${
-              currentView === 'playlists' ? 'text-[#0becd5] font-semibold' : ''
-            }`}
-          >
-            Listas
-          </button>
-        </nav>
-
-        {/* Zone 3: Primary Action & Tools */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <button
-            onClick={onOpenApiKeyModal}
-            title="Configurar YouTube API Key"
-            className="p-2 sm:px-3 sm:py-2 text-xs font-medium text-slate-300 hover:text-white glass-input rounded-xl hover:border-cyan-500/40 transition-colors flex items-center gap-1.5 min-h-[44px] cursor-pointer"
-          >
-            <KeyRound className="w-4 h-4 text-[#1bc4bc]" />
-            <span className="hidden lg:inline whitespace-nowrap">YouTube API</span>
+            <div className="w-8 h-8 rounded-lg bg-[#1df0d8]/12 border border-[#1df0d8]/30 flex items-center justify-center text-[#1df0d8]">
+              <AudioLines className="w-4 h-4" />
+            </div>
+            <span className="text-base font-extrabold tracking-tight text-white whitespace-nowrap">
+              MusicPlay<span className="text-[#1df0d8]">Free</span>
+            </span>
           </button>
 
-          <button
-            onClick={onExportJson}
-            title="Exportar biblioteca a JSON"
-            className="p-2 sm:px-3 sm:py-2 text-xs font-medium text-slate-300 hover:text-white glass-input rounded-xl hover:border-cyan-500/40 transition-colors flex items-center gap-1.5 min-h-[44px] cursor-pointer"
-          >
-            <DownloadCloud className="w-4 h-4 text-cyan-400" />
-            <span className="hidden xl:inline whitespace-nowrap">Exportar JSON</span>
-          </button>
+          {/* Desktop Consolidated Search + Inline Filter Chips */}
+          <div className="hidden lg:flex items-center gap-2.5 flex-1 min-w-0">
+            <div className="relative flex-1 max-w-[380px] min-w-[200px]">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              <input
+                type="text"
+                value={filters.query}
+                onChange={(e) => onChangeFilters({ ...filters, query: e.target.value })}
+                onKeyDown={handleKeyDown}
+                placeholder="Buscar canciones, álbumes o artistas..."
+                className="w-full h-10 pl-10 pr-9 glass-input rounded-xl text-[13px] text-slate-100 placeholder-slate-500 focus:outline-none transition-all"
+              />
+              {filters.query && (
+                <button
+                  onClick={() => onChangeFilters({ ...filters, query: '' })}
+                  title="Limpiar búsqueda"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            {/* Inline Source Chips */}
+            <div className="flex items-center gap-1 p-1 rounded-xl bg-[#0e1825]/85 border border-white/[0.06] shrink-0">
+              {[
+                { id: 'all' as const, label: 'Todo' },
+                { id: 'youtube' as const, label: 'En línea (YouTube)' },
+                { id: 'local' as const, label: 'Local (MP3)' },
+              ].map((opt) => {
+                const active = filters.source === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    onClick={() => onChangeFilters({ ...filters, source: opt.id })}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all whitespace-nowrap cursor-pointer ${
+                      active
+                        ? 'bg-[#1df0d8]/16 text-[#1df0d8] border border-[#1df0d8]/35 font-semibold'
+                        : 'text-slate-400 hover:text-white border border-transparent'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Filtros Dropdown Toggle */}
+            <button
+              onClick={onToggleFilters}
+              className={`h-10 px-3 rounded-xl border text-xs font-medium flex items-center gap-1.5 transition-all shrink-0 cursor-pointer ${
+                showFilters || hasActiveAdvancedFilter
+                  ? 'bg-[#1df0d8]/12 border-[#1df0d8]/45 text-[#1df0d8]'
+                  : 'bg-[#0e1825]/85 border-white/[0.08] text-slate-300 hover:text-white hover:border-white/20'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Filtros</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${showFilters ? 'rotate-180' : ''}`}
+              />
+            </button>
+          </div>
+
+          {/* Right Utility Actions (Desktop & Mobile) */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={onOpenFolderPicker}
+              disabled={isScanning}
+              className="h-10 px-3 sm:px-3.5 rounded-xl bg-[#0e1825] border border-[#18d2c2]/30 hover:border-[#1df0d8] hover:bg-[#132030] text-xs font-semibold text-slate-100 hover:text-[#1df0d8] transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer disabled:opacity-50"
+            >
+              <FolderPlus className={`w-4 h-4 text-[#1df0d8] ${isScanning ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">{isScanning ? 'Escaneando...' : 'Escanear Carpeta'}</span>
+            </button>
+
+            {/* Ajustes / Herramientas Dropdown */}
+            <div ref={toolsRef} className="relative">
+              <button
+                onClick={() => setToolsOpen((o) => !o)}
+                className={`h-10 px-3 rounded-xl border text-xs font-semibold flex items-center gap-2 transition-all whitespace-nowrap cursor-pointer ${
+                  toolsOpen
+                    ? 'bg-[#132030] border-[#1df0d8]/50 text-[#1df0d8]'
+                    : 'bg-[#0e1825] border-white/[0.08] hover:border-white/20 text-slate-200 hover:text-white'
+                }`}
+              >
+                <Settings className="w-4 h-4 text-[#18d2c2]" />
+                <span className="hidden xl:inline">Ajustes / Herramientas</span>
+                <span className="hidden sm:inline xl:hidden">Ajustes</span>
+              </button>
+
+              {toolsOpen && (
+                <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-[#0e1825] border border-white/10 shadow-2xl p-1.5 z-40 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <button
+                    onClick={() => {
+                      setToolsOpen(false);
+                      onOpenApiKeyModal();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-200 hover:text-[#1df0d8] hover:bg-white/[0.05] transition-colors cursor-pointer text-left"
+                  >
+                    <KeyRound className="w-4 h-4 text-[#1df0d8] shrink-0" />
+                    <div>
+                      <div className="font-semibold">YouTube API Key</div>
+                      <div className="text-[10px] text-slate-400">Búsqueda de pistas completas</div>
+                    </div>
+                  </button>
+
+                  <div className="my-1 border-t border-white/[0.06]" />
+
+                  <button
+                    onClick={() => {
+                      setToolsOpen(false);
+                      onExportJson();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-200 hover:text-[#1df0d8] hover:bg-white/[0.05] transition-colors cursor-pointer text-left"
+                  >
+                    <DownloadCloud className="w-4 h-4 text-[#18d2c2] shrink-0" />
+                    <div>
+                      <div className="font-semibold">Exportar JSON</div>
+                      <div className="text-[10px] text-slate-400">Respaldar listas y favoritos</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setToolsOpen(false);
+                      onImportJsonClick();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-200 hover:text-[#1df0d8] hover:bg-white/[0.05] transition-colors cursor-pointer text-left"
+                  >
+                    <UploadCloud className="w-4 h-4 text-[#18d2c2] shrink-0" />
+                    <div>
+                      <div className="font-semibold">Importar JSON</div>
+                      <div className="text-[10px] text-slate-400">Restaurar tu biblioteca local</div>
+                    </div>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Search Row */}
+        <div className="flex lg:hidden items-center gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              value={filters.query}
+              onChange={(e) => onChangeFilters({ ...filters, query: e.target.value })}
+              onKeyDown={handleKeyDown}
+              placeholder="Buscar canciones o artistas..."
+              className="w-full h-10 pl-9 pr-8 glass-input rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none"
+            />
+            {filters.query && (
+              <button
+                onClick={() => onChangeFilters({ ...filters, query: '' })}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
 
           <button
-            onClick={onImportJsonClick}
-            title="Importar biblioteca desde JSON"
-            className="p-2 sm:px-3 sm:py-2 text-xs font-medium text-slate-300 hover:text-white glass-input rounded-xl hover:border-cyan-500/40 transition-colors flex items-center gap-1.5 min-h-[44px] cursor-pointer"
+            onClick={onToggleFilters}
+            className={`h-10 px-3 rounded-xl border text-xs font-medium flex items-center gap-1.5 shrink-0 cursor-pointer ${
+              showFilters || hasActiveAdvancedFilter
+                ? 'bg-[#1df0d8]/12 border-[#1df0d8]/45 text-[#1df0d8]'
+                : 'bg-[#0e1825] border-white/[0.08] text-slate-300'
+            }`}
           >
-            <UploadCloud className="w-4 h-4 text-cyan-400" />
-            <span className="hidden xl:inline whitespace-nowrap">Importar</span>
-          </button>
-
-          <button
-            onClick={onOpenFolderPicker}
-            disabled={isScanning}
-            className="px-3.5 py-2 text-xs sm:text-sm font-semibold text-[#05070c] bg-gradient-to-r from-[#1bc4bc] to-[#0becd5] rounded-xl hover:brightness-110 active:scale-[0.98] transition-all flex items-center gap-2 shadow-lg shadow-cyan-500/25 min-h-[44px] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
-          >
-            <FolderPlus className={`w-4 h-4 ${isScanning ? 'animate-spin' : ''}`} />
-            <span>{isScanning ? 'Escaneando...' : 'Escanear Carpeta'}</span>
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>Filtros</span>
           </button>
         </div>
       </div>

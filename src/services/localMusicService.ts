@@ -12,6 +12,14 @@ export function registerLocalFile(id: string, file: File) {
   localFileStore.set(id, file);
 }
 
+export function removeLocalFile(id: string) {
+  localFileStore.delete(id);
+}
+
+export function clearLocalFiles() {
+  localFileStore.clear();
+}
+
 // Generates an attractive SVG gradient placeholder for tracks without embedded covers
 export function generateDefaultCover(title: string, artist: string): string {
   const hash = (title + artist).split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
@@ -105,48 +113,73 @@ export async function parseAudioFile(file: File): Promise<Track> {
 }
 
 /**
- * Scans files from directory picker (File System Access API)
+ * Checks synchronously whether the File System Access directory picker can be called.
+ * Cross-origin iframes (such as embedded previews) throw SecurityError on showDirectoryPicker().
  */
-export async function scanLocalDirectory(): Promise<Track[]> {
+export function isDirectoryPickerAvailable(): boolean {
+  if (typeof window === 'undefined' || !('showDirectoryPicker' in window)) {
+    return false;
+  }
+  try {
+    return window.self === window.top;
+  } catch {
+    return false;
+  }
+}
+
+const SUPPORTED_AUDIO_EXTENSIONS = ['.mp3', '.m4a', '.wav', '.ogg', '.flac'];
+
+function isSupportedAudioFile(name: string): boolean {
+  const lower = name.toLowerCase();
+  return SUPPORTED_AUDIO_EXTENSIONS.some((ext) => lower.endsWith(ext));
+}
+
+/**
+ * Scans files from directory picker (File System Access API).
+ * Returns null if the user cancels the dialog.
+ */
+export async function scanLocalDirectory(): Promise<Track[] | null> {
+  if (!isDirectoryPickerAvailable()) {
+    throw new Error('FILE_SYSTEM_PICKER_NOT_SUPPORTED');
+  }
+
   const tracks: Track[] = [];
 
-  // Check if showDirectoryPicker is supported
-  if ('showDirectoryPicker' in window) {
-    try {
-      // @ts-expect-error - File System Access API
-      const dirHandle = await window.showDirectoryPicker({
-        id: 'music-folder',
-        mode: 'read',
-      });
+  try {
+    // @ts-expect-error - File System Access API
+    const dirHandle = await window.showDirectoryPicker({
+      id: 'music-folder',
+      mode: 'read',
+    });
 
-      // Recursive scan
-      async function readEntries(directoryHandle: any) {
-        for await (const entry of directoryHandle.values()) {
-          if (entry.kind === 'file') {
-            const fileName = entry.name.toLowerCase();
-            if (fileName.endsWith('.mp3') || fileName.endsWith('.m4a') || fileName.endsWith('.wav') || fileName.endsWith('.ogg') || fileName.endsWith('.flac')) {
-              try {
-                const file = await entry.getFile();
-                const track = await parseAudioFile(file);
-                tracks.push(track);
-              } catch (e) {
-                console.error(`Error leyendo archivo ${entry.name}:`, e);
-              }
+    // Recursive scan
+    async function readEntries(directoryHandle: any) {
+      for await (const entry of directoryHandle.values()) {
+        if (entry.kind === 'file') {
+          if (isSupportedAudioFile(entry.name)) {
+            try {
+              const file = await entry.getFile();
+              const track = await parseAudioFile(file);
+              tracks.push(track);
+            } catch (e) {
+              console.error(`Error leyendo archivo ${entry.name}:`, e);
             }
-          } else if (entry.kind === 'directory') {
-            await readEntries(entry);
           }
+        } else if (entry.kind === 'directory') {
+          await readEntries(entry);
         }
       }
-
-      await readEntries(dirHandle);
-    } catch (err: any) {
-      if (err.name !== 'AbortError') {
-        throw err;
-      }
     }
-  } else {
-    throw new Error('FILE_SYSTEM_PICKER_NOT_SUPPORTED');
+
+    await readEntries(dirHandle);
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      return null;
+    }
+    if (err?.name === 'SecurityError' || err?.name === 'NotAllowedError') {
+      throw new Error('FILE_SYSTEM_PICKER_NOT_SUPPORTED');
+    }
+    throw err;
   }
 
   return tracks;

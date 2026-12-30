@@ -3,6 +3,7 @@ import { Playlist, Track } from '../types/music';
 const PLAYLISTS_KEY = 'cyanpulse_playlists';
 const FAVORITES_KEY = 'cyanpulse_favorites';
 const TRACKS_METADATA_KEY = 'cyanpulse_saved_tracks';
+const KNOWN_TRACKS_KEY = 'cyanpulse_known_tracks';
 
 export const FAVORITES_PLAYLIST_ID = 'favorites-default';
 
@@ -152,12 +153,13 @@ export function loadFavorites(): string[] {
 
 export function saveFavorites(favorites: string[]): void {
   try {
-    localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+    const uniqueFavs = migrateLegacyIds(favorites);
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify(uniqueFavs));
     // Keep favorites playlist in sync
     const playlists = loadPlaylists();
     const favPlaylist = playlists.find((p) => p.id === FAVORITES_PLAYLIST_ID);
     if (favPlaylist) {
-      favPlaylist.trackIds = favorites;
+      favPlaylist.trackIds = uniqueFavs;
       savePlaylists(playlists);
     }
   } catch (err) {
@@ -182,6 +184,19 @@ export function isTrackFavorite(trackId: string): boolean {
   return loadFavorites().includes(trackId);
 }
 
+export function removeTracksFromLibrary(trackIds: string[]): void {
+  if (trackIds.length === 0) return;
+  const removeSet = new Set(trackIds);
+  const currentFavs = loadFavorites().filter((id) => !removeSet.has(id));
+  saveFavorites(currentFavs);
+  const playlists = loadPlaylists().map((p) => ({
+    ...p,
+    trackIds: p.trackIds.filter((id) => !removeSet.has(id)),
+    updatedAt: p.trackIds.some((id) => removeSet.has(id)) ? Date.now() : p.updatedAt,
+  }));
+  savePlaylists(playlists);
+}
+
 // Saved tracks catalog across sessions (excluding large raw blob data)
 export function saveTracksMetadata(tracks: Track[]): void {
   try {
@@ -202,6 +217,36 @@ export function loadSavedTracksMetadata(): Track[] {
     return JSON.parse(raw);
   } catch {
     return [];
+  }
+}
+
+// Persistent metadata cache for favorited / playlist online tracks (e.g. search results)
+export function loadKnownTracksCache(): Track[] {
+  try {
+    const raw = localStorage.getItem(KNOWN_TRACKS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((t: Track) => t && t.id && t.source !== 'local') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveKnownTrackToCache(track: Track): void {
+  if (!track || !track.id || track.source === 'local') return;
+  try {
+    const existing = loadKnownTracksCache();
+    const idx = existing.findIndex((t) => t.id === track.id);
+    if (idx >= 0) {
+      existing[idx] = track;
+    } else {
+      existing.push(track);
+    }
+    // Keep cache bounded reasonably (up to 300 entries)
+    const trimmed = existing.slice(-300);
+    localStorage.setItem(KNOWN_TRACKS_KEY, JSON.stringify(trimmed));
+  } catch (err) {
+    console.warn('No se pudo guardar metadatos de la pista en caché:', err);
   }
 }
 
